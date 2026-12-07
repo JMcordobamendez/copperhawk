@@ -52,16 +52,16 @@ The agent walks the board area by area and scores each one, so you see where the
 
 | Area | What it checks | Measured today |
 |---|---|---|
-| Verification | DRC, ERC, schematic/PCB sync, unconnected nets, Board Setup vs fab limits, stackup, land patterns | 6 of 9 |
-| Manufacturability (DFM) | Silkscreen, copper to edge, mask webs, annular rings, courtyards, via-in-pad, test points | 7 of 10 |
-| Placement | Decoupling at each supply pin, crystal next to the MCU, buck parts next to the regulator, ESD at connectors, sensors away from noise | 3 of 8 |
-| Power integrity | Trace width for its current, IR drop on rails, vias per current, bulk capacitance, filtered analog supply | planned |
-| Grounding and return paths | Continuous reference plane under every signal, return vias at layer changes, no split ground, stitching | planned |
-| Signal integrity | Differential pairs (USB), clocks short and over a plane | planned |
-| EMC | Switching hot loop, switch-node copper, feedback routing, fast signals away from edges, antenna keep-out | planned |
-| Thermal | Junction temperature, vias under exposed pads, copper area | planned |
-| Protection | Battery transients, ESD on external connectors, capacitor voltage ratings, reverse polarity | planned |
-| Mechanical | Mounting holes, connector clearance | planned |
+| ![Verification](https://img.shields.io/badge/-Verification-b87333?style=flat-square) | DRC, ERC, schematic/PCB sync, unconnected nets, Board Setup vs fab limits, stackup, land patterns | ![6 of 9](https://img.shields.io/badge/6%20of%209-measured-dfb317?style=flat-square) |
+| ![Manufacturability (DFM)](https://img.shields.io/badge/-Manufacturability%20%28DFM%29-b87333?style=flat-square) | Silkscreen, copper to edge, mask webs, annular rings, courtyards, via-in-pad, test points | ![7 of 10](https://img.shields.io/badge/7%20of%2010-measured-2ea44f?style=flat-square) |
+| ![Placement](https://img.shields.io/badge/-Placement-b87333?style=flat-square) | Decoupling at each supply pin, crystal next to the MCU, buck parts next to the regulator, ESD at connectors, sensors away from noise | ![3 of 8](https://img.shields.io/badge/3%20of%208-measured-fe7d37?style=flat-square) |
+| ![Power integrity](https://img.shields.io/badge/-Power%20integrity-b87333?style=flat-square) | Trace width for its current, IR drop on rails, vias per current, bulk capacitance, filtered analog supply | ![planned](https://img.shields.io/badge/planned-555555?style=flat-square) |
+| ![Grounding and return paths](https://img.shields.io/badge/-Grounding%20and%20return%20paths-b87333?style=flat-square) | Continuous reference plane under every signal, return vias at layer changes, no split ground, stitching | ![planned](https://img.shields.io/badge/planned-555555?style=flat-square) |
+| ![Signal integrity](https://img.shields.io/badge/-Signal%20integrity-b87333?style=flat-square) | Differential pairs (USB), clocks short and over a plane | ![planned](https://img.shields.io/badge/planned-555555?style=flat-square) |
+| ![EMC](https://img.shields.io/badge/-EMC-b87333?style=flat-square) | Switching hot loop, switch-node copper, feedback routing, fast signals away from edges, antenna keep-out | ![planned](https://img.shields.io/badge/planned-555555?style=flat-square) |
+| ![Thermal](https://img.shields.io/badge/-Thermal-b87333?style=flat-square) | Junction temperature, vias under exposed pads, copper area | ![planned](https://img.shields.io/badge/planned-555555?style=flat-square) |
+| ![Protection](https://img.shields.io/badge/-Protection-b87333?style=flat-square) | Battery transients, ESD on external connectors, capacitor voltage ratings, reverse polarity | ![planned](https://img.shields.io/badge/planned-555555?style=flat-square) |
+| ![Mechanical](https://img.shields.io/badge/-Mechanical-b87333?style=flat-square) | Mounting holes, connector clearance | ![planned](https://img.shields.io/badge/planned-555555?style=flat-square) |
 
 Then two more stages: each part checked against the layout its own **datasheet** recommends, and **physical
 simulation** of the finished board.
