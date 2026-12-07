@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/copperhawk.png" alt="CopperHawk" width="200"></p>
+
 # CopperHawk
 
 Evidence-based PCB layout review for KiCad 10. CopperHawk measures your board and gives it a 0-100 score, a coverage
