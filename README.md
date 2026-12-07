@@ -9,6 +9,26 @@ figure and a verdict, with the action that raises the score and the source behin
 **Status:** early. 54 rules, 16 measured automatically. Next: datasheet layout profiles per part, then physical
 simulation (thermal, IR drop, loop inductance; see `docs/design/`). Engineering review, not a certification.
 
+## What it checks, part by part
+
+The agent walks the board area by area and scores each one separately, so you see where the points are lost.
+
+| Area | What it checks | Measured today |
+|---|---|---|
+| Verification | DRC, ERC, schematic/PCB sync, unconnected nets, Board Setup vs fab limits, stackup, land patterns | 6 of 9 |
+| Manufacturability (DFM) | Silkscreen, copper to edge, mask webs, annular rings, courtyards, via-in-pad, test points | 7 of 10 |
+| Placement | Decoupling at each supply pin, crystal next to the MCU, buck parts next to the regulator, ESD at connectors, sensors away from noise | 3 of 8 |
+| Power integrity | Trace width for its current, IR drop on rails, vias per current, bulk capacitance, filtered analog supply | planned |
+| Grounding and return paths | Continuous reference plane under every signal, return vias at layer changes, no split ground, stitching | planned |
+| Signal integrity | Differential pairs (USB), clocks short and over a plane | planned |
+| EMC | Switching hot loop, switch-node copper, feedback routing, fast signals away from edges, antenna keep-out | planned |
+| Thermal | Junction temperature, vias under exposed pads, copper area | planned |
+| Protection | Battery transients, ESD on external connectors, capacitor voltage ratings, reverse polarity | planned |
+| Mechanical | Mounting holes, connector clearance | planned |
+
+Then two more stages: each part checked against the layout its own **datasheet** recommends (part profiles), and
+**physical simulation** of the finished board (temperature, voltage drop, loop inductance; see `docs/design/`).
+
 ## Use
 
 ```bash
