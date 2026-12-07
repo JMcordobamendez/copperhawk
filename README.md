@@ -1,17 +1,54 @@
-<p align="center"><img src="assets/copperhawk.png" alt="CopperHawk" width="200"></p>
+<p align="center">
+  <img src="assets/copperhawk.png" width="200" alt="CopperHawk">
+</p>
 
-# CopperHawk
+<h1 align="center">CopperHawk</h1>
 
-Evidence-based PCB layout review for KiCad 10. CopperHawk measures your board and gives it a 0-100 score, a coverage
-figure and a verdict, with the action that raises the score and the source behind every finding. A board passes at
-85 or more, with at least 80 % coverage and no open critical issue.
+<p align="center">
+  <em>Sharp eyes on your PCB layout. Every finding backed by a source.</em>
+</p>
 
-**Status:** early. 54 rules, 16 measured automatically. Next: datasheet layout profiles per part, then physical
-simulation (thermal, IR drop, loop inductance; see `docs/design/`). Engineering review, not a certification.
+<p align="center">
+  <img src="https://img.shields.io/badge/KiCad-10-b87333?style=flat-square" alt="KiCad 10">
+  <img src="https://img.shields.io/badge/python-3.11%2B-b87333?style=flat-square" alt="Python 3.11+">
+  <img src="https://img.shields.io/badge/rules-54-b87333?style=flat-square" alt="54 rules">
+  <img src="https://img.shields.io/badge/sources-read%20and%20cited-b87333?style=flat-square" alt="Sources read and cited">
+  <img src="https://img.shields.io/badge/license-MIT-b87333?style=flat-square" alt="MIT license">
+</p>
+
+<p align="center">
+  <strong>A 0-100 score, a coverage figure and a verdict for any KiCad 10 board.</strong><br>
+  <strong>Every rule cites a paper, a standard or an application note that was actually read.</strong><br>
+  <strong>Every finding comes with the fix and how many points it is worth.</strong>
+</p>
+
+---
+
+You know the engineer. Has laid out more boards than you have opened. Looks at your layout for ten seconds, points at
+a capacitor and says "that one is useless where it is". Then tells you which page of which app note says so.
+
+CopperHawk puts that review inside your AI agent, and in your terminal.
+
+## What a review looks like
+
+```text
+PCB review: emc_flyback
+Verdict: FAIL | score 53.2/100 | coverage 25 %   (pass needs >= 85, no critical failure, coverage >= 80 %)
+
+Actions, highest gain first
+ 1. +10.1 pts  DFM-006 (major)    Courtyards do not overlap: move the listed parts apart.
+ 2.  +5.8 pts  VER-002 (critical) Schematic and PCB in sync: Update PCB from Schematic (F8), re-check footprints.
+ 3.  +5.6 pts  VER-004 (major)    ERC clean: fix or exclude, with a reason, every ERC error.
+ 4.  +5.6 pts  VER-006 (major)    Stackup defined: enter the fab's stackup with its copper weights.
+ ...
+```
+
+Each finding in `report.md` gives what was measured (parts, nets, coordinates, layer), the physics in one sentence,
+and the source with its page. `audit.json` keeps every measurement.
 
 ## What it checks, part by part
 
-The agent walks the board area by area and scores each one separately, so you see where the points are lost.
+The agent walks the board area by area and scores each one, so you see where the points are lost.
 
 | Area | What it checks | Measured today |
 |---|---|---|
@@ -26,37 +63,56 @@ The agent walks the board area by area and scores each one separately, so you se
 | Protection | Battery transients, ESD on external connectors, capacitor voltage ratings, reverse polarity | planned |
 | Mechanical | Mounting holes, connector clearance | planned |
 
-Then two more stages: each part checked against the layout its own **datasheet** recommends (part profiles), and
-**physical simulation** of the finished board (temperature, voltage drop, loop inductance; see `docs/design/`).
+Then two more stages: each part checked against the layout its own **datasheet** recommends, and **physical
+simulation** of the finished board.
 
-## Use
+## How the score works
+
+- **Weight = severity x evidence.** Critical 10, major 5, minor 2; evidence A (datasheet, fab, standard),
+  B (application note), C (expert consensus), D (own heuristic, half weight).
+- **Only what was checked counts.** Coverage below 80 % gives INCOMPLETE, whatever the score.
+- **Critical means critical.** Any failed critical rule caps the score at 59.
+- **No myths.** Single-point ground, split analog/digital ground, 20H, 3W as a hard limit, 90-degree corners and
+  "one 100 nF per pin" are not enforced.
+
+## Quick start
 
 ```bash
-python3 pcbreview.py audit path/to/project --fab jlcpcb-4layer --out review/
+git clone https://github.com/copperhawk-pcb/copperhawk
+cd copperhawk
+python3 pcbreview.py audit path/to/your/project --fab jlcpcb-4layer --out review/
 ```
 
-Needs Python 3.11+ and `kicad-cli` (KiCad 10). `--fab` is required because DFM limits depend on who builds the
-board; profiles are in `kb/fab/`. Output: `review/report.md` and `review/audit.json`. `SKILL.md` turns it into a
-Claude Code skill that asks for your fab, runs the review and explains it.
+Needs Python 3.11+ and `kicad-cli` from KiCad 10. `--fab` is required: the DFM limits depend on who builds the
+board. Profiles live in `kb/fab/`.
 
-## How it scores
+**As a Claude Code skill:** clone it into `~/.claude/skills/copperhawk`. Ask your agent to review a board; it asks
+for your fab, runs the engine and walks you through the report.
 
-Rule weight = severity (critical 10, major 5, minor 2) x evidence (A datasheet/fab/standard, B app note, C expert
-consensus, D own heuristic at half weight). Only assessed rules count; coverage below 80 % gives INCOMPLETE; any
-failed critical rule caps the score at 59. Myths are not enforced: single-point ground, split analog/digital ground,
-20H, 3W as a hard limit, 90-degree corners, "one 100 nF per pin".
+## Roadmap
+
+- [x] Verification, DFM and placement checks; scoring with coverage and verdict
+- [x] Vendor-neutral rule base: 54 rules, every source read
+- [ ] Power integrity, grounding and return paths, signal integrity, EMC and thermal checks
+- [ ] Datasheet layout profiles per part (`kb/parts/`)
+- [ ] Physical simulation: temperature, IR drop, loop inductance ([design](docs/design/2026-12-07-simulation-design.md))
+- [ ] More fab profiles
 
 ## Contributing
 
-Add a fab profile (`kb/fab/`, values from the fab's published page, dated), a rule (`kb/rules.toml` + a check in
-`pcbreview.CHECKS` + its expected result in `tests/`), or a source you have read (`kb/sources.toml`). Run
-`python3 tests/test_pcbreview.py`.
+The easiest first PR is a **fab profile**: copy a file in `kb/fab/`, fill every limit from the fab's published
+capabilities page and cite it with the date. Other ways to help:
 
-## License
+- **A rule:** an entry in `kb/rules.toml`, a check in `pcbreview.CHECKS`, its expected result in `tests/`.
+- **A source:** read a paper, book or app note and add the page that backs or corrects a rule.
+- **A part profile:** the layout a datasheet recommends, with its page numbers.
 
-MIT, see `LICENSE`.
+Run `python3 tests/test_pcbreview.py` before opening a PR.
 
 ## Bibliography
+
+<details>
+<summary>38 sources behind the rules, every one read before being cited, plus the classics still to read. Click to expand.</summary>
 
 CopperHawk is vendor-neutral: the general rules cite only sources that apply to any board, and every one of them was
 read before it was cited. `kb/sources.toml` is the canonical list; `kb/rules.toml` gives the exact page or section
@@ -127,3 +183,9 @@ We audited these open projects before designing CopperHawk; ideas from them are 
 - [shaunchokshi/kicad-happy](https://github.com/shaunchokshi/kicad-happy)
 - [studio-edul/pcb-layout-skill](https://github.com/studio-edul/pcb-layout-skill)
 - [takzen/pcb-inspector](https://github.com/takzen/pcb-inspector)
+
+</details>
+
+## License
+
+MIT. See [LICENSE](LICENSE).

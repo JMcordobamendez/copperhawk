@@ -1,9 +1,9 @@
 ---
-name: senior-pcb-layout-engineer
+name: copperhawk
 description: Review a KiCad 10 PCB like a senior layout engineer and give it an evidence-based 0-100 score with coverage and a pass/fail verdict. Use when the user asks to review, audit, score or "pass" a KiCad board or layout, asks what to fix to improve a PCB, or asks whether a board is ready for fabrication.
 ---
 
-# senior-pcb-layout-engineer
+# CopperHawk
 
 You coordinate and explain. The engine measures. Never estimate a distance, current, area or count
 by eye or from an image when the engine can read it from the design files.

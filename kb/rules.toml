@@ -1,4 +1,4 @@
-# Rule base of senior-pcb-layout-engineer.
+# Rule base of CopperHawk.
 #
 # Fields per rule (the 13 of the spec):
 #   id, name, category, physics (physical basis), sources [{id, where}] (source + exact location),

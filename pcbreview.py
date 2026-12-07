@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""pcbreview: deterministic engine of the senior-pcb-layout-engineer skill.
+"""pcbreview: deterministic engine of CopperHawk.
 
 Reads a KiCad 10 project, runs kicad-cli (DRC with schematic parity, ERC, netlist),
 evaluates the rules in kb/rules.toml, scores them (see SCORING below) and writes
