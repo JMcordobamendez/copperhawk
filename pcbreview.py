@@ -88,14 +88,26 @@ def load_board(path):
             texts.append(_silk_text(p, ref))
     for t in kids(b, 'gr_text'):
         texts.append(_silk_text(t, 'board'))
+    names = {n[1]: n[2] for n in kids(b, 'net') if len(n) > 2}   # KiCad <= 9 numbers the nets; 10 writes names
+
+    def netname(node):
+        n = first(node, 'net')
+        return names.get(n[1], n[1]) if n else ''
+
     vias = []
     for v in kids(b, 'via'):
-        size, drill = first(v, 'size'), first(v, 'drill')
-        vias.append({'size': float(size[1]), 'drill': float(drill[1]), 'at': first(v, 'at')[1:3]})
+        size, drill, at = first(v, 'size'), first(v, 'drill'), first(v, 'at')
+        vias.append({'size': float(size[1]), 'drill': float(drill[1]), 'at': at[1:3],
+                     'x': float(at[1]), 'y': float(at[2]), 'net': netname(v)})
+    tracks = []
+    for s in kids(b, 'segment'):
+        a, e = first(s, 'start'), first(s, 'end')
+        tracks.append({'a': (float(a[1]), float(a[2])), 'b': (float(e[1]), float(e[2])), 'w': float(first(s, 'width')[1]),
+                       'layer': first(s, 'layer')[1], 'net': netname(s)})
     setup = first(b, 'setup') or []
     smw = first(setup, 'solder_mask_min_width')
     stack = first(setup, 'stackup')
-    return {'footprints': fps, 'texts': [t for t in texts if t], 'vias': vias,
+    return {'footprints': fps, 'texts': [t for t in texts if t], 'vias': vias, 'tracks': tracks,
             'solder_mask_min_width': float(smw[1]) if smw else 0.0,
             'stackup': stack, 'copper_layers': [l[1] for l in (first(b, 'layers') or [])[1:]
                                                if isinstance(l, list) and l[1].endswith('.Cu')]}
@@ -419,13 +431,152 @@ def plc_006(ctx, fab, ok=2.0):
                   f'{sum(1 for _, p, c in rows if c and gap(c, p) <= ok)}/{len(rows)}')
 
 
+def dfm_011(ctx, fab, ok=0.2):
+    """Via copper to SMD pad copper: room for a solder-mask dam (fab mask bridge + mask expansion)."""
+    pads = [p for f in ctx['board']['footprints'] for p in f['pads'] if p['kind'] == 'smd']
+    rows = []
+    for v in ctx['board']['vias']:
+        for p in pads:
+            hx, hy = half_extents(p)
+            g = math.hypot(max(0.0, abs(v['x'] - p['x']) - hx), max(0.0, abs(v['y'] - p['y']) - hy)) - v['size'] / 2
+            if g < ok and not (abs(v['x'] - p['x']) < hx and abs(v['y'] - p['y']) < hy):   # via-in-pad is DFM-009
+                rows.append((g, f"via {v['net']} ({v['x']:.2f}, {v['y']:.2f}) to {where(p)} {p['net']}: {max(g, 0):.3f} mm"))
+    if not ctx['board']['vias']:
+        return {'status': 'not_assessed', 'score': None, 'measured': '', 'items': [], 'note': 'no vias'}
+    rows.sort()
+    near = len({t for _, t in rows})
+    return result(max(0.0, 1 - near / max(1, len(ctx['board']['vias']))), [t for _, t in rows[:40]],
+                  f'{near} via-pad pairs closer than {ok} mm (min {rows[0][0]:.3f} mm)' if rows else f'all vias >= {ok} mm from SMD pads')
+
+
+# ---------------------------------------------------------------- RTC routing craft
+def _chains(tracks):
+    """Join segments of the same net and layer end to end: yields (net, [points]) polylines."""
+    key = lambda p: (round(p[0], 3), round(p[1], 3))
+    by = {}
+    for s in tracks:
+        by.setdefault((s['net'], s['layer']), []).append(s)
+    for (net, _), segs in by.items():
+        ends = {}
+        for i, s in enumerate(segs):
+            for p in (s['a'], s['b']):
+                ends.setdefault(key(p), []).append(i)
+        for i, s in enumerate(segs):
+            for p, q in ((s['a'], s['b']), (s['b'], s['a'])):
+                nb = [j for j in ends[key(q)] if j != i]
+                if len(nb) == 1 and len(ends[key(q)]) == 2:
+                    o = segs[nb[0]]
+                    r = o['b'] if key(o['a']) == key(q) else o['a']
+                    yield net, p, q, r, s['w']
+
+
+def _turn(p, q, r):
+    """Direction change at q in degrees (0 = straight on, 90 = right angle, >90 = acute corner)."""
+    a = math.atan2(q[1] - p[1], q[0] - p[0])
+    b = math.atan2(r[1] - q[1], r[0] - q[0])
+    return abs((math.degrees(b - a) + 180) % 360 - 180)
+
+
+def rtc_001(ctx, fab, ok=1.3):
+    """Routed copper per net against the shortest octilinear tree through its pads."""
+    pads = {}
+    for f in ctx['board']['footprints']:
+        for p in f['pads']:
+            if p['net'] and not GND.search(p['net']):
+                pads.setdefault(p['net'], []).append((p['x'], p['y']))
+    length = {}
+    for s in ctx['board']['tracks']:
+        length[s['net']] = length.get(s['net'], 0) + math.dist(s['a'], s['b'])
+
+    def octi(a, b):
+        dx, dy = abs(a[0] - b[0]), abs(a[1] - b[1])
+        return max(dx, dy) + (math.sqrt(2) - 1) * min(dx, dy)
+
+    rows = []
+    for net, pts in pads.items():
+        if len(pts) < 2 or net not in length:
+            continue
+        tree, seen, rest = 0.0, [pts[0]], pts[1:]      # Prim's MST: a lower bound for a single-layer route
+        while rest:
+            d, j = min((octi(a, b), j) for j, b in enumerate(rest) for a in seen)
+            tree += d
+            seen.append(rest.pop(j))
+        if tree > 1.0:
+            rows.append((length[net] / tree, net, length[net], tree))
+    if not rows:
+        return {'status': 'not_assessed', 'score': None, 'measured': '', 'items': [], 'note': 'no routed nets'}
+    rows.sort(reverse=True)
+    score = sum(1.0 if r <= ok else max(0.0, (2 - r) / (2 - ok)) for r, *_ in rows) / len(rows)
+    return result(score, [f"{n}: {l:.1f} mm routed vs {t:.1f} mm direct (x{r:.2f})" for r, n, l, t in rows[:25] if r > ok],
+                  f'{sum(1 for r, *_ in rows if r > ok)}/{len(rows)} nets longer than {ok}x their direct path')
+
+
+def rtc_002(ctx, fab):
+    """Jogs: a segment shorter than 3x the track width between two bends."""
+    tr = ctx['board']['tracks']
+    if not tr:
+        return {'status': 'not_assessed', 'score': None, 'measured': '', 'items': [], 'note': 'no tracks'}
+    bends = {}
+    for net, p, q, r, w in _chains(tr):
+        if _turn(p, q, r) > 1:
+            bends.setdefault((round(q[0], 3), round(q[1], 3)), net)
+    rows = []
+    for s in tr:
+        a, b = (round(s['a'][0], 3), round(s['a'][1], 3)), (round(s['b'][0], 3), round(s['b'][1], 3))
+        if a in bends and b in bends and math.dist(s['a'], s['b']) < 3 * s['w']:
+            rows.append(f"{s['net']} {s['layer']} ({s['a'][0]:.2f}, {s['a'][1]:.2f}): {math.dist(s['a'], s['b']):.2f} mm jog")
+    return result(max(0.0, 1 - 5 * len(rows) / len(tr)), rows[:40], f'{len(rows)} jogs in {len(tr)} segments')
+
+
+def rtc_003(ctx, fab, tol=20):
+    """Track leaves an SMD pad along the pad's long axis, out of its short side."""
+    rows, n = [], 0
+    pads = [p for f in ctx['board']['footprints'] for p in f['pads'] if p['kind'] == 'smd' and p['w'] != p['h']]
+    for s in ctx['board']['tracks']:
+        for end, other in ((s['a'], s['b']), (s['b'], s['a'])):
+            for p in pads:
+                if p['net'] != s['net'] or math.dist(end, (p['x'], p['y'])) > 0.01 or math.dist(end, other) < 1e-6:
+                    continue
+                n += 1
+                axis = p['angle'] + (0 if p['w'] > p['h'] else 90)
+                d = math.degrees(math.atan2(-(other[1] - end[1]), other[0] - end[0])) - axis
+                off = abs((d + 90) % 180 - 90)            # 0 = along the long axis
+                if off > tol:
+                    rows.append(f"{where(p)} {s['net']}: leaves {off:.0f} deg off the pad axis")
+    if not n:
+        return {'status': 'not_assessed', 'score': None, 'measured': '', 'items': [], 'note': 'no tracks start at pad centres'}
+    return result(1 - len(rows) / n, rows[:40], f'{len(rows)}/{n} pad exits off-axis by more than {tol} deg')
+
+
+def rtc_004(ctx, fab):
+    """Corners: acute (< 90 deg inside angle) count fully, right angles at half weight."""
+    tr = ctx['board']['tracks']
+    if not tr:
+        return {'status': 'not_assessed', 'score': None, 'measured': '', 'items': [], 'note': 'no tracks'}
+    seen, acute, right = set(), [], []
+    for net, p, q, r, w in _chains(tr):
+        k = (net, round(q[0], 3), round(q[1], 3))
+        if k in seen:
+            continue
+        seen.add(k)
+        a = _turn(p, q, r)
+        if a > 91:
+            acute.append(f"{net} ({q[0]:.2f}, {q[1]:.2f}): {180 - a:.0f} deg inside angle")
+        elif a > 89:
+            right.append(f"{net} ({q[0]:.2f}, {q[1]:.2f}): 90 deg")
+    corners = max(1, len(seen))
+    return result(max(0.0, 1 - (len(acute) + 0.5 * len(right)) / corners), acute[:25] + right[:15],
+                  f'{len(acute)} acute and {len(right)} right-angle corners out of {len(seen)}')
+
+
 CHECKS = {'VER-001': ver_001, 'VER-002': ver_002, 'VER-003': ver_003, 'VER-004': ver_004, 'VER-005': ver_005,
           'VER-006': ver_006, 'DFM-001': dfm_001,
           'DFM-002': dfm_drc('DFM-002', 'min_silk_clearance', 'min_silk_to_pad'),
           'DFM-003': dfm_drc('DFM-003', 'min_copper_edge_clearance', 'min_copper_edge_clearance'),
           'DFM-004': dfm_drc('DFM-004', 'solder_mask_min_width', 'min_solder_mask_bridge'),
           'DFM-005': dfm_005, 'DFM-006': dfm_drc('DFM-006'), 'DFM-008': dfm_drc('DFM-008'),
-          'PLC-001': plc_001, 'PLC-003': plc_003, 'PLC-006': plc_006}
+          'DFM-011': dfm_011, 'PLC-001': plc_001, 'PLC-003': plc_003, 'PLC-006': plc_006,
+          'RTC-001': rtc_001, 'RTC-002': rtc_002, 'RTC-003': rtc_003, 'RTC-004': rtc_004}
 
 # ---------------------------------------------------------------- SCORING
 # Rule weight w = SEVERITY x EVIDENCE. Category score = sum(w*score)/sum(w) over assessed rules (0-100).

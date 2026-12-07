@@ -11,6 +11,8 @@
 # A rule without code in pcbreview.CHECKS is reported "not assessed" and lowers the coverage, never the score.
 # Myths we never enforce (expert consensus, research/phase2/experts.md): single-point ground, analog/digital
 # ground split, 20H rule, 3W as a hard limit, 90-degree corners for SI, "100 nF per pin" as a law.
+# RTC (routing craft) scores workmanship, not physics: own heuristics at half weight, so it shapes the score
+# without sinking it.
 
 # Category weights (own choice, level D, editable).
 [category_weights]
@@ -24,6 +26,7 @@ SI = 8
 THM = 6
 PRT = 6
 MEC = 4
+RTC = 4
 
 # ============================================================ VER design verification
 [[rule]]
@@ -1006,3 +1009,94 @@ fix = "Keyed connector or ideal-diode/MOSFET protection."
 exceptions = "Keyed connectors only."
 false_positives = "-"
 confidence = "low"
+
+[[rule]]
+id = "DFM-011"
+name = "Room for a solder-mask dam between each via and the SMD pads around it"
+category = "DFM"
+severity = "minor"
+level = "C"
+method = "deterministic"
+applies = "any"
+milestone = "M1"
+sources = [{ id = "JLCPCB-CAP", where = "solder mask bridge 0.10 mm green, 0.13 mm black/white" }, { id = "TEEL-11", where = "rule 11: solder wicks into open vias" }, { id = "TI-SLMA002H", where = "p.9: vias tented to stop solder wicking" }]
+physics = "A via ring almost touching a pad leaves no room for a mask dam: if the tent over the via fails, reflow solder runs into the hole and starves the joint, or bridges a via of another net."
+check = "Copper gap from each via ring to every SMD pad it is not inside (via-in-pad is DFM-009)."
+threshold = "0.2 mm (own: fab mask bridge 0.10 mm + 0.05 mm mask expansion each side)"
+fix = "Move the via 0.2 mm or more from the pad with a short neck, or ask the fab for filled and capped vias."
+exceptions = "Filled and capped vias (VIPPO) stated in the fab notes."
+false_positives = "Vias plugged or filled by a process the board files do not show."
+confidence = "medium"
+
+# ============================================================ RTC routing craft
+[[rule]]
+id = "RTC-001"
+name = "No detours: routed length close to the direct path"
+category = "RTC"
+severity = "major"
+level = "D"
+method = "deterministic"
+applies = "any"
+milestone = "M1"
+sources = [{ id = "OWN", where = "routing craft; on oscillator and switching nets the extra length is extra capacitance and loop area (PLC-003, EMC-001)" }]
+physics = "Every extra millimetre is extra resistance, inductance and pickup; on crystal, switching and clock nets it changes how the circuit behaves."
+check = "Per net (ground excluded): total track length against the shortest octilinear tree through its pads."
+threshold = "1.3x (own); graded to 0 at 2x"
+fix = "Reroute the listed nets the direct way; route critical nets by hand before the autorouter."
+exceptions = "Length-matched nets (serpentines on purpose)."
+false_positives = "Nets that must change side through vias are a little longer than a single-layer tree."
+confidence = "medium"
+
+[[rule]]
+id = "RTC-002"
+name = "No jogs"
+category = "RTC"
+severity = "minor"
+level = "D"
+method = "deterministic"
+applies = "any"
+milestone = "M1"
+sources = [{ id = "OWN", where = "routing craft" }]
+physics = "None at board frequencies; a jog is wasted length and a sign the route was not cleaned up."
+check = "Segments shorter than 3x their width with a bend at both ends."
+threshold = "0 jogs (own)"
+fix = "Straighten the track: drag it so the two bends merge."
+exceptions = ""
+false_positives = "Short necks into fine-pitch pads."
+confidence = "medium"
+
+[[rule]]
+id = "RTC-003"
+name = "Tracks leave pads along the pad axis"
+category = "RTC"
+severity = "minor"
+level = "D"
+method = "deterministic"
+applies = "any"
+milestone = "M1"
+sources = [{ id = "OWN", where = "routing craft" }]
+physics = "A side exit pulls solder sideways and makes a crooked joint on small parts; a straight exit out of the short side is shorter and neater."
+check = "Angle between each track that starts at an SMD pad centre and the pad's long axis."
+threshold = "20 deg (own)"
+fix = "Leave the pad straight out of its short side, then bend."
+exceptions = "Square pads (no long axis)."
+false_positives = "Tracks drawn from a pad edge rather than its centre are not seen."
+confidence = "low"
+
+[[rule]]
+id = "RTC-004"
+name = "No acute corners; few right angles"
+category = "RTC"
+severity = "minor"
+level = "D"
+method = "deterministic"
+applies = "any"
+milestone = "M1"
+sources = [{ id = "OWN", where = "routing craft; 90-degree corners are not an SI problem at board frequencies (see the myths list)" }]
+physics = "Workmanship: 45-degree routing is shorter and is how a reviewer expects a clean board to look. Acute corners trap etchant on old processes."
+check = "Inside angle at every bend between two segments of the same net and layer: acute counts fully, 90 degrees counts half."
+threshold = "0 acute (own)"
+fix = "Use 45-degree routing; drag the corner into two 45-degree bends."
+exceptions = ""
+false_positives = ""
+confidence = "medium"

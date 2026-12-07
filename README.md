@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/KiCad-10-b87333?style=flat-square" alt="KiCad 10">
   <img src="https://img.shields.io/badge/python-3.11%2B-b87333?style=flat-square" alt="Python 3.11+">
-  <img src="https://img.shields.io/badge/rules-54-b87333?style=flat-square" alt="54 rules">
+  <img src="https://img.shields.io/badge/rules-59-b87333?style=flat-square" alt="59 rules">
   <img src="https://img.shields.io/badge/sources-read%20and%20cited-b87333?style=flat-square" alt="Sources read and cited">
   <img src="https://img.shields.io/badge/license-MIT-b87333?style=flat-square" alt="MIT license">
 </p>
@@ -53,7 +53,7 @@ The agent walks the board area by area and scores each one, so you see where the
 | Area | What it checks | Measured today |
 |---|---|---|
 | ![Verification](https://img.shields.io/badge/-Verification-b87333?style=flat-square) | DRC, ERC, schematic/PCB sync, unconnected nets, Board Setup vs fab limits, stackup, land patterns | ![6 of 9](https://img.shields.io/badge/6%20of%209-measured-dfb317?style=flat-square) |
-| ![Manufacturability (DFM)](https://img.shields.io/badge/-Manufacturability%20%28DFM%29-b87333?style=flat-square) | Silkscreen, copper to edge, mask webs, annular rings, courtyards, via-in-pad, test points | ![7 of 10](https://img.shields.io/badge/7%20of%2010-measured-2ea44f?style=flat-square) |
+| ![Manufacturability (DFM)](https://img.shields.io/badge/-Manufacturability%20%28DFM%29-b87333?style=flat-square) | Silkscreen, copper to edge, mask webs, annular rings, courtyards, via-in-pad, vias too close to pads, test points | ![8 of 11](https://img.shields.io/badge/8%20of%2011-measured-2ea44f?style=flat-square) |
 | ![Placement](https://img.shields.io/badge/-Placement-b87333?style=flat-square) | Decoupling at each supply pin, crystal next to the MCU, buck parts next to the regulator, ESD at connectors, sensors away from noise | ![3 of 8](https://img.shields.io/badge/3%20of%208-measured-fe7d37?style=flat-square) |
 | ![Power integrity](https://img.shields.io/badge/-Power%20integrity-b87333?style=flat-square) | Trace width for its current, IR drop on rails, vias per current, bulk capacitance, filtered analog supply | ![planned](https://img.shields.io/badge/planned-555555?style=flat-square) |
 | ![Grounding and return paths](https://img.shields.io/badge/-Grounding%20and%20return%20paths-b87333?style=flat-square) | Continuous reference plane under every signal, return vias at layer changes, no split ground, stitching | ![planned](https://img.shields.io/badge/planned-555555?style=flat-square) |
@@ -62,6 +62,7 @@ The agent walks the board area by area and scores each one, so you see where the
 | ![Thermal](https://img.shields.io/badge/-Thermal-b87333?style=flat-square) | Junction temperature, vias under exposed pads, copper area | ![planned](https://img.shields.io/badge/planned-555555?style=flat-square) |
 | ![Protection](https://img.shields.io/badge/-Protection-b87333?style=flat-square) | Battery transients, ESD on external connectors, capacitor voltage ratings, reverse polarity | ![planned](https://img.shields.io/badge/planned-555555?style=flat-square) |
 | ![Mechanical](https://img.shields.io/badge/-Mechanical-b87333?style=flat-square) | Mounting holes, connector clearance | ![planned](https://img.shields.io/badge/planned-555555?style=flat-square) |
+| ![Routing craft](https://img.shields.io/badge/-Routing%20craft-b87333?style=flat-square) | Detours against the direct path, jogs, tracks leaving pads off-axis, acute and right-angle corners | ![4 of 4](https://img.shields.io/badge/4%20of%204-measured-2ea44f?style=flat-square) |
 
 Then two more stages: each part checked against the layout its own **datasheet** recommends, and **physical
 simulation** of the finished board.
@@ -92,7 +93,7 @@ for your fab, runs the engine and walks you through the report.
 ## Roadmap
 
 - [x] Verification, DFM and placement checks; scoring with coverage and verdict
-- [x] Vendor-neutral rule base: 54 rules, every source read
+- [x] Vendor-neutral rule base: 59 rules, every source read
 - [ ] Power integrity, grounding and return paths, signal integrity, EMC and thermal checks
 - [ ] Datasheet layout profiles per part (`kb/parts/`)
 - [ ] Physical simulation: temperature, IR drop, loop inductance ([design](docs/design/2026-12-07-simulation-design.md))
