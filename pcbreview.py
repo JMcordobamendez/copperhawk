@@ -439,7 +439,7 @@ def dfm_011(ctx, fab, ok=0.2):
         for p in pads:
             hx, hy = half_extents(p)
             g = math.hypot(max(0.0, abs(v['x'] - p['x']) - hx), max(0.0, abs(v['y'] - p['y']) - hy)) - v['size'] / 2
-            if g < ok and not (abs(v['x'] - p['x']) < hx and abs(v['y'] - p['y']) < hy):   # via-in-pad is DFM-009
+            if g < ok - 1e-3 and not (abs(v['x'] - p['x']) < hx and abs(v['y'] - p['y']) < hy):   # via-in-pad is DFM-009
                 rows.append((g, f"via {v['net']} ({v['x']:.2f}, {v['y']:.2f}) to {where(p)} {p['net']}: {max(g, 0):.3f} mm"))
     if not ctx['board']['vias']:
         return {'status': 'not_assessed', 'score': None, 'measured': '', 'items': [], 'note': 'no vias'}
