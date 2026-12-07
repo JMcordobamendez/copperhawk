@@ -1,0 +1,316 @@
+# Source registry. Every rule in rules.toml cites ids from here.
+# Only sources whose cited content was read are evidence. Books and paywalled standards that were not read are
+# listed in README.md as further reading, never as rule sources. Generic sources only: datasheets and app notes
+# tied to one IC family belong in part profiles, not here.
+
+[[source]]
+id = "JLCPCB-CAP"
+type = "fab"
+title = "JLCPCB PCB Manufacturing Capabilities"
+rev = "web page, retrieved 2026-12-06 (no revision number; re-check before each order)"
+url = "https://jlcpcb.com/capabilities/pcb-capabilities"
+verified = true
+
+[[source]]
+id = "KICAD-DRC"
+type = "tool"
+title = "KiCad 10 DRC / ERC / schematic parity (kicad-cli)"
+rev = "KiCad 10.0.x"
+url = "https://docs.kicad.org/10.0/en/cli/cli.html"
+verified = true
+
+[[source]]
+id = "TI-SLYT614"
+type = "appnote"
+title = "TI SLYT614 Five steps to a great PCB layout for a step-down converter"
+rev = "Analog Applications Journal 1Q 2015"
+url = "https://www.ti.com/lit/an/slyt614/slyt614.pdf"
+verified = true
+
+[[source]]
+id = "TI-SNVA021C"
+type = "appnote"
+title = "TI SNVA021C AN-1149 Layout Guidelines for Switching Power Supplies"
+rev = "rev. April 2013"
+url = "https://www.ti.com/lit/an/snva021c/snva021c.pdf"
+verified = true
+
+[[source]]
+id = "WE-ANP044"
+type = "appnote"
+title = "Wurth Elektronik ANP044 Impact of the layout, components, and filters on the EMC of modern DC/DC switching controllers"
+rev = "ANP044e, 2026-02-12"
+url = "https://www.we-online.com/components/media/o109026v410%20ANP044d_Impact%20of%20the%20layout%2C%20components%2C%20and%20filters.pdf"
+verified = true
+
+[[source]]
+id = "ADI-MT101"
+type = "appnote"
+title = "Analog Devices MT-101 Decoupling Techniques"
+rev = "Rev.0, 03/09"
+url = "https://www.analog.com/media/en/training-seminars/tutorials/MT-101.pdf"
+verified = true
+
+[[source]]
+id = "BOGATIN-RETURN"
+type = "talk"
+title = "Bogatin, plane gaps and return current (YouTube LdEHJXs5xpw)"
+rev = "video"
+url = "https://www.youtube.com/watch?v=LdEHJXs5xpw"
+verified = true
+
+[[source]]
+id = "BOGATIN-VIAS"
+type = "talk"
+title = "Bogatin with Feranec, return vias and 4-layer stackup (YouTube 2UKfWowTvOs)"
+rev = "video"
+url = "https://www.youtube.com/watch?v=2UKfWowTvOs"
+verified = true
+
+[[source]]
+id = "BOGATIN-DECAP"
+type = "talk"
+title = "Bogatin, decoupling loop inductance (YouTube ARwBwHZESOY)"
+rev = "video"
+url = "https://www.youtube.com/watch?v=ARwBwHZESOY"
+verified = true
+
+[[source]]
+id = "HARTLEY-GROUNDING"
+type = "talk"
+title = "Rick Hartley, How to Achieve Proper Grounding (Altium Academy live, 2019-11-11)"
+rev = "video, 2 h 19 min"
+url = "https://www.youtube.com/live/ySuUZEjARPY"
+verified = true
+
+[[source]]
+id = "FERANEC-RETURN"
+type = "talk"
+title = "Robert Feranec, return path and stitching vias (YouTube nPx2iqmVAHY)"
+rev = "video"
+url = "https://www.youtube.com/watch?v=nPx2iqmVAHY"
+verified = true
+
+[[source]]
+id = "FERANEC-ROSENBERG"
+type = "talk"
+title = "Feranec with Hans Rosenberg, Examples of BAD Ground in PCB Layout And How to Fix It (2024-12-16)"
+rev = "video"
+url = "https://www.youtube.com/watch?v=2oA4X3OTz0M"
+verified = true
+
+[[source]]
+id = "PHIL-56"
+type = "talk"
+title = "Phil's Lab #56 PCB Stack-Up and Build-Up"
+rev = "video, 2022-04-12"
+url = "https://www.youtube.com/watch?v=QAOEtfvCaMw"
+verified = true
+
+[[source]]
+id = "PHIL-65"
+type = "talk"
+title = "Phil's Lab #65 KiCad 6 STM32 PCB Design Full Tutorial"
+rev = "video, 2022-07-05"
+url = "https://www.youtube.com/watch?v=aVUqaB0IMh4"
+verified = true
+
+[[source]]
+id = "PHIL-81"
+type = "talk"
+title = "Phil's Lab #81 Design Review (Buck + STM32 + Peripherals), TPS54331"
+rev = "video, 2022-10-29"
+url = "https://www.youtube.com/watch?v=eZnyBt2LVoc"
+verified = true
+
+[[source]]
+id = "PHIL-131"
+type = "talk"
+title = "Phil's Lab #131 PCB Design Final Touches (Tips & Checklist)"
+rev = "video, 2024-02-18"
+url = "https://www.youtube.com/watch?v=g4m91gv-4oQ"
+verified = true
+
+[[source]]
+id = "HUBING1995"
+type = "paper"
+title = "T. H. Hubing, J. L. Drewniak, T. P. Van Doren, D. M. Hockanson, \"Power bus decoupling on multilayer printed circuit boards\", IEEE Trans. EMC 37(2):155-166"
+rev = "May 1995, DOI 10.1109/15.385878"
+url = "https://cecas.clemson.edu/cvel/pdf/EMCT95-155.pdf"
+verified = true
+
+[[source]]
+id = "FAN2001"
+type = "paper"
+title = "J. Fan, J. L. Drewniak, J. L. Knighten, N. W. Smith, A. Orlandi, T. P. Van Doren, T. H. Hubing, R. E. DuBroff, \"Quantifying SMT decoupling capacitor placement in dc power-bus design for multilayer PCBs\", IEEE Trans. EMC 43(4):588-599"
+rev = "Nov 2001, DOI 10.1109/15.974639"
+url = "https://cecas.clemson.edu/cvel/pdf/EMCT01-588.pdf"
+verified = true
+
+[[source]]
+id = "SHIM2002"
+type = "paper"
+title = "H. W. Shim, T. M. Zeeff, T. H. Hubing, \"Decoupling strategies for printed circuit boards without power planes\", Proc. IEEE ISEMC 2002, vol. 1:258-261"
+rev = "2002, DOI 10.1109/ISEMC.2002.1032485"
+url = "https://cecas.clemson.edu/cvel/pdf/EMCS02-258.pdf"
+verified = true
+
+[[source]]
+id = "CVEL-DECOUP"
+type = "web"
+title = "Clemson University CVEL (Hubing group), \"Printed Circuit Board Power Bus Decoupling - Question 1\""
+rev = "web page, retrieved 2026-12-07"
+url = "https://cecas.clemson.edu/cvel/emc/FAQ/question-pcb01.html"
+verified = true
+
+[[source]]
+id = "ARCH2001"
+type = "article"
+title = "B. Archambeault, \"Eliminating the myths about printed circuit board power/ground plane decoupling\", Interference Technology"
+rev = "28 Jun 2001"
+url = "https://interferencetechnology.com/eliminating-the-myths-about-printed-circuit-board-powerground-plane-decoupling/"
+verified = true
+
+[[source]]
+id = "TI-SZZA009"
+type = "appnote"
+title = "Texas Instruments SZZA009 PCB Design Guidelines for Reduced EMI"
+rev = "Nov 1999"
+url = "https://www.ti.com/lit/pdf/szza009"
+verified = true
+
+[[source]]
+id = "WE-XTAL"
+type = "appnote"
+title = "S. Engel Rodrigues, Wurth Elektronik, \"Design Guidelines fur Quarze\" (crystal layout guidelines, German slides)"
+rev = "07.2024"
+url = "https://www.we-online.com/files/pdf1/design-rules-crystals.pdf"
+verified = true
+
+[[source]]
+id = "CVEL-TOP4"
+type = "web"
+title = "Clemson University CVEL FAQ pcbdes01, summarizing T. Hubing and T. Van Doren, \"Designing for EMC: The Top 4 Guidelines\", PCD&M 20(6), June 2003"
+rev = "web page, retrieved 2026-12-07"
+url = "https://cecas.clemson.edu/cvel/emc/FAQ/question-pcbdes01.html"
+verified = true
+
+[[source]]
+id = "CVEL-GAP"
+type = "web"
+title = "Clemson University CVEL FAQ pcbdes04, routing over gaps in the ground plane"
+rev = "web page, retrieved 2026-12-07"
+url = "https://cecas.clemson.edu/cvel/emc/FAQ/question-pcbdes04.html"
+verified = true
+
+[[source]]
+id = "LEARNEMC-PCB"
+type = "web"
+title = "LearnEMC, \"Introduction to Printed Circuit Board Layout for EMC\""
+rev = "web page, retrieved 2026-12-07"
+url = "https://learnemc.com/pcb-layout"
+verified = true
+
+[[source]]
+id = "BRITT1997"
+type = "paper"
+title = "D. S. Britt, D. M. Hockanson, F. Sha, J. L. Drewniak, T. H. Hubing, T. P. Van Doren, \"Effects of gapped groundplanes and guard traces on radiated EMI\", Proc. IEEE ISEMC 1997:159-164"
+rev = "1997, DOI 10.1109/ISEMC.1997.667561"
+url = "https://cecas.clemson.edu/cvel/pdf/EMCS97-159.pdf"
+verified = true
+
+[[source]]
+id = "HOCK1996"
+type = "paper"
+title = "D. M. Hockanson, J. L. Drewniak, T. H. Hubing, T. P. Van Doren, F. Sha, M. J. Wilhelm, \"Investigation of fundamental EMI source mechanisms driving common-mode radiation from printed circuit boards with attached cables\", IEEE Trans. EMC 38(4):557-566"
+rev = "Nov 1996, DOI 10.1109/15.544310"
+url = "https://cecas.clemson.edu/cvel/pdf/EMCT96-557.pdf"
+verified = true
+
+[[source]]
+id = "HOCK1997"
+type = "paper"
+title = "D. M. Hockanson, J. L. Drewniak, J. Nuebel, J. C. Parker, \"Investigation of split groundplanes at the connector for EMI control\", Proc. IEEE ISEMC 1997:177-182"
+rev = "1997, DOI 10.1109/ISEMC.1997.667564"
+url = "https://cecas.clemson.edu/cvel/pdf/EMCS97-177.pdf"
+verified = true
+
+[[source]]
+id = "FANG2023"
+type = "paper"
+title = "X. Fang, C. Hwang, M. Liu, R. Rodriguez Navarrete, \"Analysis of electromagnetic interference problems caused by split reference plane on high-speed multilayer boards\", IEEE EMC+SIPI 2023:355-360 (open access)"
+rev = "2023, DOI 10.1109/EMCSIPI50001.2023.10241478"
+url = "https://par.nsf.gov/servlets/purl/10465871"
+verified = true
+
+[[source]]
+id = "TI-SCAA082A"
+type = "appnote"
+title = "A. Weiler, A. Pakosta, A. Verma, Texas Instruments SCAA082A High-Speed Layout Guidelines"
+rev = "Nov 2006, rev. Aug 2017"
+url = "https://www.ti.com/lit/pdf/scaa082"
+verified = true
+
+[[source]]
+id = "ECSS-70-12"
+type = "standard"
+title = "ECSS-Q-ST-70-12C Rev.1 Space product assurance - Design rules for printed circuit boards (free)"
+rev = "30 Apr 2025"
+url = "https://ecss.nl/standard/ecss-q-st-70-12c-rev-1-design-rules-for-printed-circuit-boards-30-april-2025/"
+verified = true
+
+[[source]]
+id = "BROOKS-VIAS"
+type = "article"
+title = "D. Brooks, J. Adam, \"Vias are cooler than we think\", Signal Integrity Journal"
+rev = "Nov 2019"
+url = "https://signalintegrityjournal.com/articles/1459-vias-are-cooler-than-we-think"
+verified = true
+
+[[source]]
+id = "TI-SLMA002H"
+type = "appnote"
+title = "S. Kummerl, Texas Instruments SLMA002H PowerPAD Thermally Enhanced Package"
+rev = "Nov 1997, rev. Jul 2018"
+url = "https://www.ti.com/lit/pdf/slma002"
+verified = true
+
+[[source]]
+id = "TI-SPRA953D"
+type = "appnote"
+title = "D. Edwards, H. Nguyen, Texas Instruments SPRA953D Semiconductor and IC Package Thermal Metrics"
+rev = "Dec 2003, rev. Mar 2024"
+url = "https://www.ti.com/lit/pdf/spra953"
+verified = true
+
+[[source]]
+id = "TI-SLVA680A"
+type = "appnote"
+title = "G. Yater, Texas Instruments SLVA680A ESD Protection Layout Guide"
+rev = "Feb 2015, rev. Apr 2022"
+url = "https://www.ti.com/lit/pdf/slva680"
+verified = true
+
+[[source]]
+id = "USB-TYPEC"
+type = "standard"
+title = "USB-IF, USB Type-C Cable and Connector Specification (free)"
+rev = "Release 2.5, March 2026"
+url = "https://www.usb.org/document-library/usb-type-cr-cable-and-connector-specification-release-25"
+verified = true
+
+[[source]]
+id = "TEEL-11"
+type = "talk"
+title = "John Teel (Predictable Designs), 11 PCB Layout Rules to NEVER Break"
+rev = "video, 2026-09-03, 12 min (transcript read 2026-12-07)"
+url = "https://www.youtube.com/watch?v=juOTCCq_eig"
+verified = true
+
+[[source]]
+id = "OWN"
+type = "heuristic"
+title = "CopperHawk own heuristic (no published threshold found)"
+rev = "2026-12"
+url = ""
+verified = true

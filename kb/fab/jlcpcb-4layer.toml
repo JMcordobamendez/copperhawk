@@ -1,0 +1,16 @@
+# JLCPCB 4-layer, 1 oz outer / 0.5 oz inner. Source JLCPCB-CAP, retrieved 2026-12-06. Values in mm.
+[limits]
+min_track_width = 0.09
+min_clearance = 0.09
+min_via_diameter = 0.25
+min_via_drill = 0.15
+min_via_annular = 0.05          # 0.25 pad on 0.15 hole
+min_pth_annular = 0.15          # absolute minimum; 0.20 recommended
+min_hole_to_hole = 0.2          # via to via; pad holes 0.45
+min_hole_clearance = 0.2        # via hole to track
+min_copper_edge_clearance = 0.2 # routed edge; V-cut 0.4
+min_silk_line = 0.15
+min_silk_text_height = 1.0
+min_silk_to_pad = 0.15
+min_solder_mask_bridge = 0.10   # green; 0.13 black/white
+board_thickness = [0.4, 0.6, 0.8, 1.0, 1.2, 1.6, 2.0]
