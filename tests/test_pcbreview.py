@@ -86,6 +86,25 @@ EXPECTED = {
 }
 
 
+def test_component_selection():
+    """CMP-001 / CMP-002 / PLC-009 on a hand-made 36 x 36 mm board."""
+    def fp(ref, box, nets=(), value=''):
+        return {'ref': ref, 'value': value, 'lib': 'x:y', 'side': 'F', 'crtyd': box,
+                'pads': [{'net': n} for n in nets]}
+    board = {'edge': (0, 0, 36, 36), 'footprints': [
+        fp('SW1', (10, 14, 15.6, 21.6)),                       # 42 mm2 tact switch in the middle
+        fp('SW2', (0, 3, 3.9, 7.8)),                           # side switch on the edge
+        fp('J5', (5, 0, 14.8, 6.6), ('GND', '+5V', 'TX', 'RX', 'SCL', 'SDA')),
+        fp('J10', (29.4, 20, 36, 27.8), ('GND', '+5V', 'SCL', 'SDA')),   # same bus as J5
+        fp('J1', (20, 10, 28, 20), ('SWDIO', 'SWCLK', 'GND'))]}       # debug header: may sit inside
+    ctx = {'board': board}
+    r = pr.cmp_001(ctx, {})
+    assert r['score'] == 0.5 and r['items'][0].startswith('SW1'), r
+    r = pr.cmp_002(ctx, {})
+    assert len(r['items']) == 1 and r['items'][0].startswith('J10'), r
+    assert pr.plc_009(ctx, {})['score'] == 1.0
+
+
 def test_fixture_audits():
     for name, exp in EXPECTED.items():
         with tempfile.TemporaryDirectory() as out:

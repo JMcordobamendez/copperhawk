@@ -27,6 +27,7 @@ THM = 6
 PRT = 6
 MEC = 4
 RTC = 4
+CMP = 6
 
 # ============================================================ VER design verification
 [[rule]]
@@ -521,15 +522,15 @@ confidence = "medium"
 id = "PLC-009"
 name = "Connectors on the board edge"
 category = "PLC"
-severity = "recommendation"
+severity = "minor"
 level = "D"
 method = "deterministic"
 applies = "any"
-milestone = "M2"
+milestone = "M1"
 sources = [{ id = "OWN", where = "assembly practice" }]
 physics = "Cable connectors away from the edge force cables across the board."
-check = "Connector courtyard touches the board edge."
-threshold = "-"
+check = "Courtyard bounding box of every J* connector within 0.5 mm of the board outline (bounding box). SWD/JTAG/Tag-Connect headers are excluded."
+threshold = "0.5 mm (own)"
 fix = "Move connectors to the edge, mating side out."
 exceptions = "Board-to-board connectors."
 false_positives = "None."
@@ -1026,6 +1027,45 @@ threshold = "0.2 mm (own: fab mask bridge 0.10 mm + 0.05 mm mask expansion each 
 fix = "Move the via 0.2 mm or more from the pad with a short neck, or ask the fab for filled and capped vias."
 exceptions = "Filled and capped vias (VIPPO) stated in the fab notes."
 false_positives = "Vias plugged or filled by a process the board files do not show."
+confidence = "medium"
+
+# ============================================================ CMP component selection
+# A part is chosen for its area as well as its function: a bulky part in the wrong place costs routing room and
+# ports. Own heuristics (level D, half weight); they point at a swap or a move, the designer decides.
+[[rule]]
+id = "CMP-001"
+name = "Buttons small and on the board edge"
+category = "CMP"
+severity = "minor"
+level = "D"
+method = "deterministic"
+applies = "any"
+milestone = "M1"
+sources = [{ id = "OWN", where = "component selection; side-actuated switches exist from 3 x 2.5 mm (Omron B3U-3100P, Alps SKRT)" }]
+physics = "A button is only pressed from outside the board. In the middle it takes area that routing and other parts need, and the finger or tool must reach over parts."
+check = "Every SW* footprint: courtyard area against the board area, and courtyard distance to the board edge."
+threshold = "<= 2 % of the board area and <= 0.5 mm from the edge (own)"
+fix = "Use a side-actuated switch on the edge (actuator flush or slightly past the outline), or test pads if it is only for bring-up."
+exceptions = "User interface panels where the button is meant to be pressed from above."
+false_positives = "Large boards where a 6 x 6 mm switch is a small share and sits under a front-panel hole."
+confidence = "medium"
+
+[[rule]]
+id = "CMP-002"
+name = "No connector duplicates another connector's signals"
+category = "CMP"
+severity = "minor"
+level = "D"
+method = "deterministic"
+applies = "any"
+milestone = "M1"
+sources = [{ id = "OWN", where = "component selection" }]
+physics = "Edge length is the scarcest resource on a small board. A second connector that carries only signals already on another one spends edge and routing for nothing a Y-cable cannot do."
+check = "Signal nets (not ground or supplies) of each J* footprint are a subset of another J* footprint's signal nets."
+threshold = "0 (own)"
+fix = "Remove the duplicate and use a splitter cable, or give the port a function no other connector has."
+exceptions = "Deliberate redundancy (two identical ports for daisy-chaining) when edge room is not short."
+false_positives = "Buses meant for several devices without cable splitters."
 confidence = "medium"
 
 # ============================================================ RTC routing craft

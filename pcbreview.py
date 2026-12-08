@@ -83,7 +83,14 @@ def load_board(path):
             pads.append({'ref': ref, 'num': p[1], 'kind': p[2], 'x': x, 'y': y, 'side': side, 'angle': pang,
                          'w': float(size[1]), 'h': float(size[2]), 'drill': min(dnum) if dnum else 0.0,
                          'net': net[-1] if net else ''})
-        fps.append({'ref': ref, 'value': props.get('Value', ''), 'lib': f[1], 'side': side, 'x': fx, 'y': fy, 'pads': pads})
+        # courtyard bbox: graphics are stored like pads (back side already mirrored), same transform
+        cpts = [(float(q[1]), float(q[2])) for g in f if isinstance(g, list) and g[0] in ('fp_line', 'fp_rect', 'fp_poly', 'fp_arc')
+                and (first(g, 'layer') or ['', ''])[1].endswith('CrtYd')
+                for q in [first(g, k) for k in ('start', 'mid', 'end')] + kids(first(g, 'pts') or [], 'xy') if q]
+        cpts = [(fx + x * math.cos(ang) + y * math.sin(ang), fy - x * math.sin(ang) + y * math.cos(ang)) for x, y in cpts]
+        crtyd = (min(x for x, _ in cpts), min(y for _, y in cpts), max(x for x, _ in cpts), max(y for _, y in cpts)) if cpts else None
+        fps.append({'ref': ref, 'value': props.get('Value', ''), 'lib': f[1], 'side': side, 'x': fx, 'y': fy, 'pads': pads,
+                    'crtyd': crtyd})
         for p in kids(f, 'property') + kids(f, 'fp_text'):
             texts.append(_silk_text(p, ref))
     for t in kids(b, 'gr_text'):
@@ -104,10 +111,14 @@ def load_board(path):
         a, e = first(s, 'start'), first(s, 'end')
         tracks.append({'a': (float(a[1]), float(a[2])), 'b': (float(e[1]), float(e[2])), 'w': float(first(s, 'width')[1]),
                        'layer': first(s, 'layer')[1], 'net': netname(s)})
+    # ponytail: outline as its bounding box; a non-rectangular board needs a point-in-polygon distance
+    epts = [(float(q[1]), float(q[2])) for g in b if isinstance(g, list) and g[0].startswith('gr_')
+            and (first(g, 'layer') or ['', ''])[1] == 'Edge.Cuts' for q in (first(g, 'start'), first(g, 'end')) if q]
+    edge = (min(x for x, _ in epts), min(y for _, y in epts), max(x for x, _ in epts), max(y for _, y in epts)) if epts else None
     setup = first(b, 'setup') or []
     smw = first(setup, 'solder_mask_min_width')
     stack = first(setup, 'stackup')
-    return {'footprints': fps, 'texts': [t for t in texts if t], 'vias': vias, 'tracks': tracks,
+    return {'footprints': fps, 'edge': edge, 'texts': [t for t in texts if t], 'vias': vias, 'tracks': tracks,
             'solder_mask_min_width': float(smw[1]) if smw else 0.0,
             'stackup': stack, 'copper_layers': [l[1] for l in (first(b, 'layers') or [])[1:]
                                                if isinstance(l, list) and l[1].endswith('.Cu')]}
@@ -569,6 +580,60 @@ def rtc_004(ctx, fab):
                   f'{len(acute)} acute and {len(right)} right-angle corners out of {len(seen)}')
 
 
+def _edge_gap(c, e):
+    """Courtyard bbox to the nearest board edge, 0 when it touches or overhangs."""
+    return max(0.0, min(c[0] - e[0], c[1] - e[1], e[2] - c[2], e[3] - c[3]))
+
+
+def _area(c):
+    return (c[2] - c[0]) * (c[3] - c[1])
+
+
+DEBUG = re.compile(r'SWD|SWCLK|JTAG|TC20[35]0|STDC|Tag.?Connect', re.I)
+
+
+def plc_009(ctx, fab, ok=0.5):
+    b = ctx['board']
+    js = [f for f in b['footprints'] if f['ref'].startswith('J') and f['crtyd']
+          and not DEBUG.search(f['lib'] + f['value'] + ' '.join(p['net'] for p in f['pads']))]
+    if not js or not b['edge']:
+        return {'status': 'not_applicable', 'score': None, 'measured': '', 'items': [], 'note': 'no cable connectors'}
+    bad = [(f, _edge_gap(f['crtyd'], b['edge'])) for f in js if _edge_gap(f['crtyd'], b['edge']) > ok]
+    return result(1 - len(bad) / len(js), [f"{f['ref']} {f['value']}: courtyard {d:.2f} mm from the edge" for f, d in bad],
+                  f'{len(js) - len(bad)}/{len(js)} cable connectors on the edge (debug headers excluded)')
+
+
+def cmp_001(ctx, fab, share=0.02, ok=0.5):
+    """Buttons are pressed from outside: small, on the edge, out of the routing."""
+    b = ctx['board']
+    sw = [f for f in b['footprints'] if f['ref'].startswith('SW') and f['crtyd']]
+    if not sw or not b['edge']:
+        return {'status': 'not_applicable', 'score': None, 'measured': '', 'items': [], 'note': 'no switches'}
+    board = _area(b['edge'])
+    rows = []
+    for f in sw:
+        a, d = _area(f['crtyd']), _edge_gap(f['crtyd'], b['edge'])
+        why = ([f'{a:.0f} mm2 = {100 * a / board:.1f} % of the board'] if a > share * board else []) + \
+              ([f'{d:.1f} mm from the edge'] if d > ok else [])
+        if why:
+            rows.append(f"{f['ref']} {f['value']} ({f['lib'].split(':')[-1]}): " + ', '.join(why))
+    return result(1 - len(rows) / len(sw), rows,
+                  f'{len(sw) - len(rows)}/{len(sw)} switches small (<= {100 * share:.0f} % of board) and on the edge')
+
+
+def cmp_002(ctx, fab):
+    """A connector whose signals all leave the board through another connector too: area spent twice."""
+    js = [f for f in ctx['board']['footprints'] if f['ref'].startswith('J')]
+    sig = {f['ref']: {p['net'] for p in f['pads'] if p['net'] and not GND.search(p['net'])
+                      and not re.match(r'(\+|/|.*unconnected)|.*(VBUS|VBAT|BATT|VCC|VDD|\dV\d?$)', p['net'], re.I)}
+           for f in js}
+    rows = [f"{a}: {', '.join(sorted(sig[a]))} also on {b_}" for a in sig for b_ in sig
+            if a != b_ and sig[a] and sig[a] <= sig[b_] and (sig[a] < sig[b_] or a > b_)]
+    if not js:
+        return {'status': 'not_applicable', 'score': None, 'measured': '', 'items': [], 'note': 'no connectors'}
+    return result(1 - len(rows) / len(js), rows, f'{len(rows)} connector(s) duplicate signals of another')
+
+
 CHECKS = {'VER-001': ver_001, 'VER-002': ver_002, 'VER-003': ver_003, 'VER-004': ver_004, 'VER-005': ver_005,
           'VER-006': ver_006, 'DFM-001': dfm_001,
           'DFM-002': dfm_drc('DFM-002', 'min_silk_clearance', 'min_silk_to_pad'),
@@ -576,6 +641,7 @@ CHECKS = {'VER-001': ver_001, 'VER-002': ver_002, 'VER-003': ver_003, 'VER-004':
           'DFM-004': dfm_drc('DFM-004', 'solder_mask_min_width', 'min_solder_mask_bridge'),
           'DFM-005': dfm_005, 'DFM-006': dfm_drc('DFM-006'), 'DFM-008': dfm_drc('DFM-008'),
           'DFM-011': dfm_011, 'PLC-001': plc_001, 'PLC-003': plc_003, 'PLC-006': plc_006,
+          'PLC-009': plc_009, 'CMP-001': cmp_001, 'CMP-002': cmp_002,
           'RTC-001': rtc_001, 'RTC-002': rtc_002, 'RTC-003': rtc_003, 'RTC-004': rtc_004}
 
 # ---------------------------------------------------------------- SCORING
