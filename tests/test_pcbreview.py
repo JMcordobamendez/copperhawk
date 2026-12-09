@@ -96,10 +96,11 @@ def test_component_selection():
         fp('SW2', (0, 3, 3.9, 7.8)),                           # side switch on the edge
         fp('J5', (5, 0, 14.8, 6.6), ('GND', '+5V', 'TX', 'RX', 'SCL', 'SDA')),
         fp('J10', (29.4, 20, 36, 27.8), ('GND', '+5V', 'SCL', 'SDA')),   # same bus as J5
-        fp('J1', (20, 10, 28, 20), ('SWDIO', 'SWCLK', 'GND'))]}       # debug header: may sit inside
+        fp('J1', (20, 10, 28, 20), ('SWDIO', 'SWCLK', 'GND'))]}       # debug header: inside is fine for PLC-009
     ctx = {'board': board}
+    assert pr.occupancy(board) < pr.DENSE                       # sparse board: the suggestions do not run
     r = pr.cmp_001(ctx, {})
-    assert r['score'] == 0.5 and r['items'][0].startswith('SW1'), r
+    assert [i[:3] for i in r['items']] == ['SW1', 'J1 '], r  # 42 mm2 switch inside, 80 mm2 debug header
     r = pr.cmp_002(ctx, {})
     assert len(r['items']) == 1 and r['items'][0].startswith('J10'), r
     assert pr.plc_009(ctx, {})['score'] == 1.0

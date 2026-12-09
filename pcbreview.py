@@ -277,7 +277,19 @@ def tags(ctx):
         t.add('sdmmc')
     if any(f['ref'].startswith('H') for f in ctx['board']['footprints']):
         t.add('mounting_holes')
+    if occupancy(ctx['board']) >= DENSE:
+        t.add('dense')
     return t
+
+
+DENSE = 0.5     # own: courtyards cover half of both sides -> space is the constraint, part choice is worth a look
+
+
+def occupancy(b):
+    """Courtyard area of all parts over the area of both board sides (bounding boxes, so a slight overestimate)."""
+    if not b['edge']:
+        return 0.0
+    return sum(_area(f['crtyd']) for f in b['footprints'] if f['crtyd']) / (2 * _area(b['edge']))
 
 
 # ---------------------------------------------------------------- checks (one per implemented rule)
@@ -604,21 +616,29 @@ def plc_009(ctx, fab, ok=0.5):
 
 
 def cmp_001(ctx, fab, share=0.02, ok=0.5):
-    """Buttons are pressed from outside: small, on the edge, out of the routing."""
+    """Bulky parts with a smaller way to do the same job: buttons (side-actuated on the edge) and debug headers (pads)."""
     b = ctx['board']
-    sw = [f for f in b['footprints'] if f['ref'].startswith('SW') and f['crtyd']]
-    if not sw or not b['edge']:
-        return {'status': 'not_applicable', 'score': None, 'measured': '', 'items': [], 'note': 'no switches'}
     board = _area(b['edge'])
-    rows = []
-    for f in sw:
+    rows, n = [], 0
+    for f in b['footprints']:
+        if not f['crtyd']:
+            continue
         a, d = _area(f['crtyd']), _edge_gap(f['crtyd'], b['edge'])
-        why = ([f'{a:.0f} mm2 = {100 * a / board:.1f} % of the board'] if a > share * board else []) + \
-              ([f'{d:.1f} mm from the edge'] if d > ok else [])
-        if why:
-            rows.append(f"{f['ref']} {f['value']} ({f['lib'].split(':')[-1]}): " + ', '.join(why))
-    return result(1 - len(rows) / len(sw), rows,
-                  f'{len(sw) - len(rows)}/{len(sw)} switches small (<= {100 * share:.0f} % of board) and on the edge')
+        big = a > share * board
+        if f['ref'].startswith('SW'):
+            n += 1
+            if big or d > ok:
+                rows.append(f"{f['ref']} {f['value']}: {a:.0f} mm2 ({100 * a / board:.1f} % of the board), {d:.1f} mm from the edge;"
+                            ' a side-actuated switch on the edge takes ~12 mm2 and no inner area')
+        elif f['ref'].startswith('J') and DEBUG.search(f['lib'] + f['value'] + ' '.join(p['net'] for p in f['pads'])):
+            n += 1
+            if big:
+                rows.append(f"{f['ref']} {f['value']}: debug header {a:.0f} mm2 ({100 * a / board:.1f} % of the board);"
+                            ' SWD pads (or a Tag-Connect footprint) on the edge do the same job if flashing is over USB')
+    if not n:
+        return {'status': 'not_applicable', 'score': None, 'measured': '', 'items': [], 'note': 'no switches or debug headers'}
+    return result(1 - len(rows) / n, rows, f'{n - len(rows)}/{n} buttons and debug headers already compact'
+                  f' (board courtyard occupancy {100 * occupancy(b):.0f} %)')
 
 
 def cmp_002(ctx, fab):
@@ -699,7 +719,7 @@ def gains(results, rules, cat_weights):
     base = score(results, rules, cat_weights)
     out = {}
     for r in rules:
-        if results[r['id']]['status'] == 'fail':
+        if results[r['id']]['status'] == 'fail' and r['severity'] != 'recommendation':
             fixed = score(dict(results, **{r['id']: dict(results[r['id']], status='pass', score=1.0)}), rules, cat_weights)
             key = 'overall' if r['severity'] == 'critical' else 'uncapped'
             out[r['id']] = round(fixed[key] - base[key], 1)
@@ -739,6 +759,13 @@ def report(audit, rules, sources):
             L += [f"- Physics: {r['physics']}", f"- Fix: {r['fix']}",
                   '- Sources: ' + '; '.join(f"{sources[c['id']]['title']} ({c['id']}), {c['where']}" for c in r['sources']),
                   f"- Possible false positives: {r['false_positives']}"]
+    sugg = [r for r in rules if r['severity'] == 'recommendation' and res[r['id']]['status'] == 'fail']
+    if sugg:
+        L += ['', f'## Worth a look ({len(sugg)}): not scored, the designer decides']
+        for r in sugg:
+            x = res[r['id']]
+            L += ['', f"### {r['id']} {r['name']}", f"- Measured: {x['measured']}"] + [f'  - {i}' for i in x['items'][:20]]
+            L += [f"- Why: {r['physics']}", f"- Option: {r['fix']}", f"- Keep it when: {r['exceptions']}"]
     passed = [r['id'] for r in rules if res[r['id']]['status'] == 'pass']
     L += ['', f"## Verified passes ({len(passed)})", '', ', '.join(passed) or '-']
     na = [r for r in rules if res[r['id']]['status'] == 'not_assessed']

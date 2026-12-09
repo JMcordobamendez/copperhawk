@@ -27,7 +27,7 @@ THM = 6
 PRT = 6
 MEC = 4
 RTC = 4
-CMP = 6
+CMP = 0     # suggestions only (severity "recommendation"), never scored
 
 # ============================================================ VER design verification
 [[rule]]
@@ -522,7 +522,7 @@ confidence = "medium"
 id = "PLC-009"
 name = "Connectors on the board edge"
 category = "PLC"
-severity = "minor"
+severity = "recommendation"
 level = "D"
 method = "deterministic"
 applies = "any"
@@ -1030,34 +1030,35 @@ false_positives = "Vias plugged or filled by a process the board files do not sh
 confidence = "medium"
 
 # ============================================================ CMP component selection
-# A part is chosen for its area as well as its function: a bulky part in the wrong place costs routing room and
-# ports. Own heuristics (level D, half weight); they point at a swap or a move, the designer decides.
+# Not rules: suggestions. A part is chosen for its area as well as its function, but a big button or header is
+# often exactly what the designer wants. They run only when the board is tight (courtyards cover >= 50 % of both
+# sides, tag "dense") and are never scored (severity "recommendation"); the report lists them as "worth a look".
 [[rule]]
 id = "CMP-001"
-name = "Buttons small and on the board edge"
+name = "Buttons and debug headers sized for a tight board"
 category = "CMP"
-severity = "minor"
+severity = "recommendation"
 level = "D"
 method = "deterministic"
-applies = "any"
+applies = "dense"
 milestone = "M1"
 sources = [{ id = "OWN", where = "component selection; side-actuated switches exist from 3 x 2.5 mm (Omron B3U-3100P, Alps SKRT)" }]
-physics = "A button is only pressed from outside the board. In the middle it takes area that routing and other parts need, and the finger or tool must reach over parts."
-check = "Every SW* footprint: courtyard area against the board area, and courtyard distance to the board edge."
-threshold = "<= 2 % of the board area and <= 0.5 mm from the edge (own)"
-fix = "Use a side-actuated switch on the edge (actuator flush or slightly past the outline), or test pads if it is only for bring-up."
-exceptions = "User interface panels where the button is meant to be pressed from above."
+physics = "On a tight board area is the constraint. A button is only pressed from outside the board. In the middle it takes area that routing and other parts need, and the finger or tool must reach over parts."
+check = "Every SW* footprint: courtyard area against the board area and distance to the edge. Every SWD/JTAG header: courtyard area against the board area."
+threshold = "<= 2 % of the board area; buttons <= 0.5 mm from the edge (own)"
+fix = "Side-actuated switch on the edge (actuator flush or slightly past the outline). SWD pads or a Tag-Connect footprint on the edge when the board is flashed over USB (DFU) and the header is only for bring-up."
+exceptions = "The designer wants that button or header: a front-panel button pressed from above, a header the team's probes plug into."
 false_positives = "Large boards where a 6 x 6 mm switch is a small share and sits under a front-panel hole."
 confidence = "medium"
 
 [[rule]]
 id = "CMP-002"
-name = "No connector duplicates another connector's signals"
+name = "Connector that only duplicates another one's signals"
 category = "CMP"
-severity = "minor"
+severity = "recommendation"
 level = "D"
 method = "deterministic"
-applies = "any"
+applies = "dense"
 milestone = "M1"
 sources = [{ id = "OWN", where = "component selection" }]
 physics = "Edge length is the scarcest resource on a small board. A second connector that carries only signals already on another one spends edge and routing for nothing a Y-cable cannot do."
