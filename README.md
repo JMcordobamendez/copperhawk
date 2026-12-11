@@ -137,12 +137,12 @@ capabilities page and cite it with the date. Other ways to help:
 - **A source:** read a paper, book or app note and add the page that backs or corrects a rule.
 - **A part profile:** the layout a datasheet recommends, with its page numbers.
 
-Run `python3 tests/test_pcbreview.py` before opening a PR.
+Run `python3 -m pytest -q` before opening a PR (the board audit tests need `kicad-cli` 10).
 
 ## Bibliography
 
 <details>
-<summary>39 sources behind the rules, every one read before being cited, plus the classics still to read. Click to expand.</summary>
+<summary>40 sources behind the rules, every one read before being cited, plus the classics still to read. Click to expand.</summary>
 
 CopperHawk is vendor-neutral: the general rules cite only sources that apply to any board, and every one of them was
 read before it was cited. `kb/sources.toml` is the canonical list; `kb/rules.toml` gives the exact page or section

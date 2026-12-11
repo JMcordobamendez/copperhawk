@@ -258,7 +258,8 @@ When the user shares a talk, paper, app note or checklist ("read this", "check t
 1. Read the full content (transcript, PDF). Never work from the title or a summary.
 2. List every do/don't it states, with its location (minute, page, section).
 3. Map each one to `kb/rules.toml` (coded checks) or `kb/expert_rules.toml` (consultant review):
-   - **Already a rule:** add the source to that rule's `sources` with its location. If it gives a number the rule
+   - **Already a rule:** add the source to that rule's `sources` with its location. In `kb/expert_rules.toml` a
+     book is cited as an inspiration: its `where` names the subject, without pages or sections. If it gives a number the rule
      lacks, put it in `threshold`.
    - **New:** add a rule with every field. One practitioner alone is level D (C if another source in
      `kb/sources.toml` agrees). A datasheet or fab value is A; a vendor-neutral app note is B.
