@@ -316,6 +316,14 @@ url = ""
 verified = true
 
 [[source]]
+id = "BOGATIN2010"
+type = "book"
+title = "E. Bogatin, Signal and Power Integrity - Simplified, 2nd ed., Prentice Hall, 2010, ISBN 978-0-13-234979-6"
+rev = "owner's copy, read 2026-12-09; the schematic rules of kb/expert_rules.toml where it agrees with Ott are inspired by it, without page references"
+url = ""
+verified = true
+
+[[source]]
 id = "OWN"
 type = "heuristic"
 title = "CopperHawk own heuristic (no published threshold found)"

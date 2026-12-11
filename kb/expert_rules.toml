@@ -21,7 +21,7 @@ id = "SCH-001"
 name = "Isolated grounds of a converter are bridged by a capacitor, or a stated alternative"
 category = "SCH"
 severity = "major"
-level = "C"
+level = "D"
 method = "llm_assisted"
 applies = "any"
 milestone = "C0"
@@ -43,7 +43,7 @@ id = "SCH-002"
 name = "Each secondary rectifier has an R-C snubber, or a footprint for one"
 category = "SCH"
 severity = "minor"
-level = "C"
+level = "D"
 method = "llm_assisted"
 applies = "any"
 milestone = "C0"
@@ -71,7 +71,7 @@ applies = "any"
 milestone = "C0"
 stage = "schematic"
 needs = ["sch.supply_pin"]
-sources = [{ id = "OTT2009", where = "inspired by the book: power distribution and decoupling of digital circuits" }]
+sources = [{ id = "OTT2009", where = "inspired by the book: power distribution and decoupling of digital circuits" }, { id = "BOGATIN2010", where = "inspired by the book: a decoupling capacitor next to the IC, so the current closes in the smallest loop" }]
 physics = "When an IC switches, its transient supply current flows through the inductance of the supply and ground paths: that makes noise between its supply and ground pins and a large loop that radiates. A capacitor next to the IC supplies the transient through a small loop and gives the noise the IC pushes into the rails a low-impedance path. It acts as an L-C network: below its resonance the capacitance matters, above it the series inductance of the connection does, whatever the value."
 check = "For each sch.supply_pin: pass if count is at least one, with a capacitor in caps whose `to` is the ground the IC returns to (the ground on its own side of any isolation barrier) and an empty via. Link positions are unknown: a capacitor reached only through links (counted in count_via_links) passes only when the designer or the brief says those links are closed; otherwise the outcome is cannot_tell, naming the links. A capacitor reached only across the barrier (for example through a Y capacitor link) is not decoupling. A capacitor that is DNP does not count. Do not judge the value or the number of capacitors here: that is the datasheet's and the layout stage's business (loop and placement)."
 threshold = "At least one capacitor from the pin's net to the IC's ground. No fixed value or count per pin: the value only sets the low-frequency end."
@@ -93,7 +93,7 @@ applies = "any"
 milestone = "C0"
 stage = "schematic"
 needs = ["sch.switch"]
-sources = [{ id = "OWN", where = "gate series resistor as the edge-rate and damping control; gate-source pull-down for the off state" }, { id = "OTT2009", where = "inspired by the book: slowing the switch edges in a switching supply, and what that does not change" }]
+sources = [{ id = "OWN", where = "gate series resistor as the edge-rate and damping control; gate-source pull-down for the off state" }, { id = "OTT2009", where = "inspired by the book: slowing the switch edges in a switching supply, and what that does not change" }, { id = "BOGATIN2010", where = "inspired by the book: edges as slow as the function allows, to lower emission" }]
 physics = "Series resistance in the gate drive sets how fast the switch turns on and off and damps the ringing of the gate loop; a slower edge lowers the harmonics above 1/(pi tr) but raises switching loss and leaves the low-frequency emission unchanged. A resistor from gate to source keeps the switch off while the driver is unpowered, in reset or high-impedance, so drain dV/dt coupled through the gate-drain capacitance cannot turn it on."
 check = "For each sch.switch: gate_series lists a resistor (or a ferrite) between the driver and the gate, and gate_pulldown lists a resistor from gate to source. Report each missing part separately. A DNP part does not count, a 0 ohm footprint counts as a series place. Link positions are unknown: a gate_series entry with a non-empty via (reached only through links) counts only when the designer or the brief says those links are closed; otherwise the outcome is cannot_tell, naming the links. gate_pulldown entries do not list links: if the schematic shows a link between the gate and the resistor, treat it the same way."
 threshold = "Presence only. The values belong to the driver and switch datasheets."
@@ -115,7 +115,7 @@ applies = "any"
 milestone = "C0"
 stage = "schematic"
 needs = ["sch.offboard"]
-sources = [{ id = "OTT2009", where = "inspired by the book: common-mode current on cables, and filtering and protecting the conductors that leave the board" }]
+sources = [{ id = "OTT2009", where = "inspired by the book: common-mode current on cables, and filtering and protecting the conductors that leave the board" }, { id = "BOGATIN2010", where = "inspired by the book: common-mode current on the cables that leave the board" }]
 physics = "A cable that leaves the board radiates as an antenna, driven by noise voltage on the board's ground. It takes very little: a ground noise of the order of millivolts pushes a common-mode current of the order of microamps, and that already fails a radiated limit. Cables are also where RF and fast transients enter. A series impedance (choke, ferrite, resistor) or a shunt capacitor to a clean ground at the point of entry keeps the noise off the cable; a transient suppressor there diverts what comes in, and it needs some series impedance in the path to work against."
 check = "For each sch.offboard conductor: pass if, on the path from the connector pin, there is a series element that carries the conductor's current (inductor, ferrite, common-mode choke, or a resistor on a signal), a shunt capacitor in shunt_caps, or a part in protection. Judge each listed part: a series entry only counts if the conductor's current flows through it (a feedback divider or a rectifier on the same net is not a filter; a fuse limits current but filters nothing). `series` is not the whole path: it lists only the first parts met from the pin, in ref order. If the path ends there at a fuse, a series diode, a link or a connector (any of them in series), the rest of the path is unknown and the filter may sit beyond it: the outcome is cannot_tell, or a question naming that part, never a finding. The same holds when the outcome turns on whether a link is open or closed: name the link. Bulk electrolytics alone are weak above a few megahertz: say so. For ground conductors (ground = true) note how they reach chassis or the other grounds. Placement next to the connector is a layout question for a later stage. Record a finding only when nothing qualifies and no fuse, series diode, link or connector in series leaves the rest of the path unknown; then ask why in the finding."
 threshold = "Presence, per conductor. Where there is none, the review asks for the reason: Ott advises listing every cable, power cables included, with the technique that keeps common-mode current off it."

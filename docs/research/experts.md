@@ -55,6 +55,7 @@ Prepared 2026-12-06. Every entry below names a source that was confirmed to exis
 | Type | Work | Details |
 |---|---|---|
 | [BOOK] | *Signal and Power Integrity — Simplified*, 3rd ed. | Prentice Hall/Pearson, 2018, ISBN 978-0-13-451341-6. The publisher is **Pearson, not Artech House**. |
+| | Read (2026-12-09, owner's copy, 2nd ed., Prentice Hall, 2010, ISBN 978-0-13-234979-6) | Where it agrees with Ott it inspires the schematic rules SCH-003, SCH-004 and SCH-005 of `kb/expert_rules.toml`, without page references (`BOGATIN2010` in `kb/sources.toml`). |
 | [BOOK] | *Bogatin's Practical Guide to Prototype Breadboard and PCB Design* | Artech House, 2021. ISBN 978-1-63081-848-7 (ebook) and 978-1-63081-962-0 (hardcover, 2022). |
 | [PRAC] | "Bogatin's Rules of Thumb" column, EDN, #0–#32 | Index: colorado.edu/faculty/bogatin/rules-thumb. Most relevant here: #7 "Total inductance in the return path", #15 "Estimating wire & loop inductance", #20 "How far is far enough? Signal line spacing for acceptable near end crosstalk", #21 "How to engineer acceptable far-end crosstalk", #24 "When to worry about trace corners" (4 Feb 2015), #30 "What is the resonant frequency of a cavity?". |
 | [PRAC] | "A Design Rule Check List" | Signal Integrity Journal, 12 Feb 2018 |

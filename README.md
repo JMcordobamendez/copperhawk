@@ -121,7 +121,7 @@ fab, runs the coded checks and walks you through the report.
 
 - [x] Verification, DFM and placement checks; scoring with coverage and verdict
 - [x] Vendor-neutral rule base: 61 rules, every source read
-- [x] Consultant review, stage 1 (schematic): facts, "what I understood", five expert rules, lint, mark
+- [x] Consultant review, stage 1 (schematic): facts, "what I understood", five expert rules, lint, mark (first version, tried on one board)
 - [ ] Consultant review, stage 2 (partition and stack-up) and stage 3 (routing)
 - [ ] Power integrity, grounding and return paths, signal integrity, EMC and thermal checks
 - [ ] Datasheet layout profiles per part (`kb/parts/`)
@@ -142,7 +142,7 @@ Run `python3 -m pytest -q` before opening a PR (the board audit tests need `kica
 ## Bibliography
 
 <details>
-<summary>40 sources behind the rules, every one read before being cited, plus the classics still to read. Click to expand.</summary>
+<summary>41 sources behind the rules, every one read before being cited, plus the classics still to read. Click to expand.</summary>
 
 CopperHawk is vendor-neutral: the general rules cite only sources that apply to any board, and every one of them was
 read before it was cited. `kb/sources.toml` is the canonical list; `kb/rules.toml` gives the exact page or section
@@ -190,11 +190,12 @@ each rule relies on. Requirements of one specific chip come from that chip's dat
 
 ### Books
 
-The schematic rules of `kb/expert_rules.toml` are inspired by these books. They are written in our own words and
+The schematic rules of `kb/expert_rules.toml` are inspired by these books; a rule that only one of them backs is
+level D (own heuristic, half weight) until a second source agrees. They are written in our own words and
 do not quote the books or point to their pages.
 
 - H. W. Ott, *Electromagnetic Compatibility Engineering*, Wiley, 2009. ISBN 978-0-470-18930-6
-- E. Bogatin, *Signal and Power Integrity - Simplified*, 3rd ed., Pearson, 2018. ISBN 978-0-13-451341-6
+- E. Bogatin, *Signal and Power Integrity - Simplified*, 2nd ed., Prentice Hall, 2010. ISBN 978-0-13-234979-6
 
 ### Further reading (not yet used as evidence)
 
