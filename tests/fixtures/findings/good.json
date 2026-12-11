@@ -1,0 +1,23 @@
+{"stage": "schematic",
+ "understanding_confirmed": false,
+ "assumptions": ["Link positions are unknown: each option header may be open or closed.",
+                 "The cable on J3 leaves the enclosure."],
+ "outcomes": [
+  {"rule": "SCH-001", "outcome": "ok", "reason": "The isolated grounds are bridged by capacitors."},
+  {"rule": "SCH-002", "outcome": "ok", "reason": "D3 and D7 have the R12-C17 snubber footprint."},
+  {"rule": "SCH-003", "outcome": "ok", "reason": "The supply pins have local capacitors."},
+  {"rule": "SCH-004", "outcome": "cannot_tell", "reason": "The gate drive is not in the facts."},
+  {"rule": "SCH-005", "outcome": "finding", "reason": "The output connector has no protection."}],
+ "findings": [
+  {"id": "F1", "rule": "SCH-005", "title": "Output connector J3 has no protection at the connector",
+   "severity": "major", "confidence": "high",
+   "where": {"refs": ["J3"], "nets": ["VOUT"]},
+   "evidence": ["sch.offboard:J3.1"], "numbers": {},
+   "why": "Net VOUT leaves the board at J3 with no clamp, so a cable transient reaches the output capacitors.",
+   "recommendation": "Add a clamp or a filter at J3, or state why the load needs none.",
+   "depends_on": ["The cable on J3 leaves the enclosure."],
+   "confirm": "Ask the designer what the load tolerates on VOUT."}],
+ "summary": ["F1"],
+ "questions": ["What does the load tolerate on VOUT?"],
+ "done_well": ["The snubber footprints are present."],
+ "not_assessed": ["Gate drive."]}

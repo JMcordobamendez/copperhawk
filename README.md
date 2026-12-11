@@ -17,9 +17,9 @@
 </p>
 
 <p align="center">
-  <strong>A 0-100 score, a coverage figure and a verdict for any KiCad 10 board.</strong><br>
-  <strong>Every rule cites a paper, a standard or an application note that was actually read.</strong><br>
-  <strong>Every finding comes with the fix and how many points it is worth.</strong>
+  <strong>A consultant's review of your KiCad 10 design that also gives a mark.</strong><br>
+  <strong>What can cause trouble, why, what to change and how to confirm it on the bench.</strong><br>
+  <strong>Every figure comes from the design files; every rule cites a source that was actually read.</strong>
 </p>
 
 ---
@@ -27,9 +27,34 @@
 You know the engineer. Has laid out more boards than you have opened. Looks at your layout for ten seconds, points at
 a capacitor and says "that one is useless where it is". Then tells you which page of which app note says so.
 
-CopperHawk puts that review inside your AI agent, and in your terminal.
+CopperHawk puts that review inside your AI agent, and in your terminal. It works like an external consultant: it
+reads the design, tells you what it understood, follows the rules of the trade one by one, and writes a short review
+in order of importance, with the questions only you can answer. Code reads the facts from the files and computes
+the mark; the model judges, and a linter rejects any review that states a figure, a part or a net the files do not
+contain.
 
-## What a review looks like
+The review goes stage by stage, in the order a design is made: schematic, then partition and stack-up, then
+routing. **Today only the schematic stage exists.** A laid-out board is checked by the coded `audit`: DRC, ERC,
+DFM against your fab's limits and placement, with its own score.
+
+## Consultant review of a schematic
+
+```bash
+python3 pcbreview.py facts path/to/your/project --out review/     # facts.json and understood.md
+# the agent reads understood.md with you, then writes review/findings.json rule by rule
+python3 pcbreview.py review-lint --out review/                     # rejects unbacked figures, refs, myths
+python3 pcbreview.py review-render --out review/ --lang en         # review.md with the mark
+```
+
+Corrections to what was understood (a part's role, a ground or chassis net) go in `review_brief.toml` and `--brief`.
+The review says at the top whether you confirmed what was understood, and lists what it had to assume. It gives up to
+five things to fix first, the findings with their physics, source and bench check, the questions for you, what is
+done well and what was not assessed, then the mark: one outcome per rule, weighted by severity and evidence,
+computed by code. It compares revisions of one design; it is not a certification.
+
+## Board audit
+
+### What an audit looks like
 
 ```text
 PCB review: emc_flyback
@@ -46,7 +71,7 @@ Actions, highest gain first
 Each finding in `report.md` gives what was measured (parts, nets, coordinates, layer), the physics in one sentence,
 and the source with its page. `audit.json` keeps every measurement.
 
-## What it checks, part by part
+### What the audit checks, part by part
 
 The agent walks the board area by area and scores each one, so you see where the points are lost.
 
@@ -88,13 +113,16 @@ python3 pcbreview.py audit path/to/your/project --fab jlcpcb-4layer --out review
 Needs Python 3.11+ and `kicad-cli` from KiCad 10. `--fab` is required: the DFM limits depend on who builds the
 board. Profiles live in `kb/fab/`.
 
-**As a Claude Code skill:** clone it into `~/.claude/skills/copperhawk`. Ask your agent to review a board; it asks
-for your fab, runs the engine and walks you through the report.
+**As a Claude Code skill:** clone it into `~/.claude/skills/copperhawk`. Ask your agent to review your design: it
+runs the consultant review of the schematic and walks you through it. Ask it to audit the board: it asks for your
+fab, runs the coded checks and walks you through the report.
 
 ## Roadmap
 
 - [x] Verification, DFM and placement checks; scoring with coverage and verdict
 - [x] Vendor-neutral rule base: 61 rules, every source read
+- [x] Consultant review, stage 1 (schematic): facts, "what I understood", five expert rules, lint, mark
+- [ ] Consultant review, stage 2 (partition and stack-up) and stage 3 (routing)
 - [ ] Power integrity, grounding and return paths, signal integrity, EMC and thermal checks
 - [ ] Datasheet layout profiles per part (`kb/parts/`)
 - [ ] Physical simulation: temperature, IR drop, loop inductance ([design](docs/design/2026-12-07-simulation-design.md))
@@ -114,7 +142,7 @@ Run `python3 tests/test_pcbreview.py` before opening a PR.
 ## Bibliography
 
 <details>
-<summary>38 sources behind the rules, every one read before being cited, plus the classics still to read. Click to expand.</summary>
+<summary>39 sources behind the rules, every one read before being cited, plus the classics still to read. Click to expand.</summary>
 
 CopperHawk is vendor-neutral: the general rules cite only sources that apply to any board, and every one of them was
 read before it was cited. `kb/sources.toml` is the canonical list; `kb/rules.toml` gives the exact page or section
@@ -160,17 +188,23 @@ each rule relies on. Requirements of one specific chip come from that chip's dat
 - JLCPCB, [PCB Manufacturing Capabilities](https://jlcpcb.com/capabilities/pcb-capabilities) (retrieved 2026-12-06)
 - KiCad 10, [command-line interface: DRC, ERC and schematic parity](https://docs.kicad.org/10.0/en/cli/cli.html)
 
+### Books
+
+The schematic rules of `kb/expert_rules.toml` are inspired by these books. They are written in our own words and
+do not quote the books or point to their pages.
+
+- H. W. Ott, *Electromagnetic Compatibility Engineering*, Wiley, 2009. ISBN 978-0-470-18930-6
+- E. Bogatin, *Signal and Power Integrity - Simplified*, 3rd ed., Pearson, 2018. ISBN 978-0-13-451341-6
+
 ### Further reading (not yet used as evidence)
 
 The classic texts of the field. They are not cited by any rule yet because we have not read them; contributions that
-check a rule against them, with the page, are welcome.
+check a rule against them are welcome.
 
-- H. W. Ott, *Electromagnetic Compatibility Engineering*, Wiley, 2009. ISBN 978-0-470-18930-6
 - M. I. Montrose, *Printed Circuit Board Design Techniques for EMC Compliance*, 2nd ed., Wiley-IEEE Press, 2000. ISBN 978-0-7803-5376-3
 - B. Archambeault, *PCB Design for Real-World EMI Control*, Kluwer, 2002. ISBN 978-1-4020-7130-0
 - H. W. Johnson, M. Graham, *High-Speed Digital Design: A Handbook of Black Magic*, Prentice Hall, 1993. ISBN 978-0-13-395724-2
 - C. R. Paul, *Introduction to Electromagnetic Compatibility*, 2nd ed., Wiley, 2006. ISBN 978-0-471-75500-5
-- E. Bogatin, *Signal and Power Integrity - Simplified*, 3rd ed., Pearson, 2018. ISBN 978-0-13-451341-6
 - T. Williams, *EMC for Product Designers*, 5th ed., Newnes, 2016. ISBN 978-0-08-101016-7
 - D. Brooks, J. Adam, *PCB Trace and Via Currents and Temperatures: The Complete Analysis*, 2nd ed., 2017. ISBN 978-1-5412-1352-4
 - L. D. Smith et al., Power distribution system design methodology and capacitor selection for modern CMOS technology, *IEEE Trans. Adv. Packag.* 22(3), 1999. doi:10.1109/6040.784476

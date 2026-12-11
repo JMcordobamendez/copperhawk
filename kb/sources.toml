@@ -308,6 +308,14 @@ url = "https://www.youtube.com/watch?v=juOTCCq_eig"
 verified = true
 
 [[source]]
+id = "OTT2009"
+type = "book"
+title = "H. W. Ott, Electromagnetic Compatibility Engineering, Wiley, 2009, ISBN 978-0-470-18930-6"
+rev = "owner's copy, read in part on 2026-12-09; the schematic rules of kb/expert_rules.toml are inspired by it, without page references"
+url = ""
+verified = true
+
+[[source]]
 id = "OWN"
 type = "heuristic"
 title = "CopperHawk own heuristic (no published threshold found)"

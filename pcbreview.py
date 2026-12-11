@@ -154,6 +154,13 @@ def kicad(*args):
         raise RuntimeError(f'kicad-cli {" ".join(args[:3])} failed: {r.stderr.strip() or r.stdout.strip()}')
 
 
+def export_netlist(sch, out):
+    """Export the schematic's netlist (kicadsexpr) to out/netlist.net and return its path."""
+    out.mkdir(parents=True, exist_ok=True)
+    kicad('sch', 'export', 'netlist', '--format', 'kicadsexpr', '-o', str(out / 'netlist.net'), str(sch))
+    return out / 'netlist.net'
+
+
 def collect(project, out):
     pro = Path(project)
     if pro.is_dir():
@@ -163,7 +170,7 @@ def collect(project, out):
     kicad('pcb', 'drc', '--schematic-parity', '--severity-all', '--format', 'json', '--units', 'mm',
           '-o', str(out / 'drc.json'), str(pcb))
     kicad('sch', 'erc', '--severity-all', '--format', 'json', '--units', 'mm', '-o', str(out / 'erc.json'), str(sch))
-    kicad('sch', 'export', 'netlist', '--format', 'kicadsexpr', '-o', str(out / 'netlist.net'), str(sch))
+    export_netlist(sch, out)
     return {'project': pro, 'board': load_board(pcb), 'pinfn': load_netlist(out / 'netlist.net'),
             'drc': json.loads((out / 'drc.json').read_text()), 'erc': json.loads((out / 'erc.json').read_text()),
             'pro': json.loads(pro.read_text())}
@@ -808,6 +815,102 @@ def audit(project, fab_name, out):
     return a
 
 
+class InputError(Exception):
+    """A problem with the user's inputs, printed as one line by the CLI instead of a traceback."""
+
+
+def _kicad_cli_present():
+    return Path(KICAD_CLI).is_file() or shutil.which(KICAD_CLI) is not None
+
+
+def facts_command(source, brief, out):
+    """Write out/facts.json and out/understood.md for a netlist or a KiCad project; 0 on success.
+
+    Bad inputs (no project in a directory, a missing file, a malformed brief, no kicad-cli) raise
+    InputError with a one-line message."""
+    import schfacts   # imported here: schfacts imports this module
+    src = Path(source)
+    if not src.exists():
+        raise InputError(f'{src} does not exist')
+    if brief is not None and not Path(brief).is_file():
+        raise InputError(f'brief {brief} does not exist')
+    try:
+        brief_ = schfacts.load_brief(brief)
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
+        raise InputError(f'brief {brief} is not valid TOML: {e}') from None
+    if src.suffix != '.net':
+        if src.is_dir():
+            pro = sorted(src.glob('*.kicad_pro'))
+            if not pro:
+                raise InputError(f'{src} has no .kicad_pro file; pass the project file, its .kicad_sch or a .net')
+            src = pro[0]
+        sch = src.with_suffix('.kicad_sch')
+        if not sch.is_file():
+            raise InputError(f'{sch} does not exist')
+        if not _kicad_cli_present():
+            raise InputError('kicad-cli not found (PATH, ~/.local/bin or KICAD_CLI=); '
+                             'install KiCad 10 or pass a netlist exported as .net')
+        out.mkdir(parents=True, exist_ok=True)
+        try:
+            net = export_netlist(sch, out)
+        except (OSError, RuntimeError) as e:
+            raise InputError(str(e)) from None
+    else:
+        net = src
+    try:
+        design = schfacts.load_design(net)
+    except (OSError, UnicodeDecodeError, ValueError, TypeError, IndexError) as e:
+        raise InputError(f'cannot read the netlist {net}: {type(e).__name__}: {e}') from None
+    f = schfacts.facts(design, brief_)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / 'facts.json').write_text(json.dumps(f, indent=1))
+    (out / 'understood.md').write_text(schfacts.understood(f, design, brief_, 'en'))
+    print(f"{len(f['facts'])} facts -> {out / 'facts.json'}, {out / 'understood.md'}")
+    return 0
+
+
+def lint_command(out):
+    """Print the problems of out/findings.json, one per line; exit status 1 if there are any."""
+    import review
+    try:
+        facts = json.loads((out / 'facts.json').read_text(encoding='utf-8'))
+        findings = json.loads((out / 'findings.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError) as e:
+        print(f'cannot read the inputs: {e}')
+        return 1
+    rules, _ = review.load_rules()
+    problems = review.lint(findings, facts, rules)
+    for p in problems:
+        print(p)
+    if not problems:
+        print('clean')
+    return 1 if problems else 0
+
+
+def render_command(out, lang='en'):
+    """Lint out/findings.json; if clean write out/review.md and out/review.json, else print the problems, exit 1."""
+    import review
+    try:
+        facts = json.loads((out / 'facts.json').read_text(encoding='utf-8'))
+        findings = json.loads((out / 'findings.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError) as e:
+        print(f'cannot read the inputs: {e}')
+        return 1
+    rules, weights = review.load_rules()
+    problems = review.lint(findings, facts, rules)
+    if problems:
+        print('findings.json is not clean; not rendering:')
+        for p in problems:
+            print(p)
+        return 1
+    sources = {s['id']: s for s in tomllib.loads((HERE / 'kb/sources.toml').read_text(encoding='utf-8'))['source']}
+    sc = review.stage_score(findings, rules, weights)
+    (out / 'review.md').write_text(review.render(findings, facts, rules, sources, sc, lang), encoding='utf-8')
+    (out / 'review.json').write_text(json.dumps({**findings, 'score': sc}, indent=1), encoding='utf-8')
+    print(f"{sc['verdict']}  {sc['overall']}/100  coverage {sc['coverage'] * 100:.0f} %  -> {out / 'review.md'}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -817,7 +920,26 @@ def main():
     a.add_argument('--fab', required=True, choices=profiles,
                    help='fab capability profile: the DFM limits depend on who builds the board')
     a.add_argument('--out', type=Path, default=Path('pcbreview-out'))
+    f = sub.add_parser('facts', help='schematic facts and the understanding page (no scoring)')
+    f.add_argument('source', help='netlist.net, a project directory, a .kicad_pro or a .kicad_sch')
+    f.add_argument('--brief', type=Path, default=None, help='design brief (TOML)')
+    f.add_argument('--out', type=Path, default=Path('pcbreview-out'))
+    li = sub.add_parser('review-lint', help='check out/findings.json against out/facts.json')
+    li.add_argument('--out', type=Path, default=Path('pcbreview-out'))
+    rr = sub.add_parser('review-render', help='lint out/findings.json, then write out/review.md and out/review.json')
+    rr.add_argument('--out', type=Path, default=Path('pcbreview-out'))
+    rr.add_argument('--lang', choices=('en', 'es'), default='en')
     args = ap.parse_args()
+    if args.cmd == 'review-render':
+        return render_command(args.out, args.lang)
+    if args.cmd == 'review-lint':
+        return lint_command(args.out)
+    if args.cmd == 'facts':
+        try:
+            return facts_command(args.source, args.brief, args.out)
+        except InputError as e:
+            print(f'error: {e}', file=sys.stderr)
+            return 1
     r = audit(args.project, args.fab, args.out)
     s = r['score']
     print(f"{s['verdict']}  score {s['overall']}/100  coverage {s['coverage'] * 100:.0f} %  -> {args.out / 'report.md'}")

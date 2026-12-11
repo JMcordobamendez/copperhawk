@@ -1,0 +1,127 @@
+# Expert rules of CopperHawk's consultant review. A model applies them to the facts of review.py / schfacts.py.
+#
+# Fields: the 13 of kb/rules.toml (see its header) plus
+#   stage   (schematic | partition | routing): the review stage the rule belongs to;
+#   needs   (fact kinds): the rule cannot be applied without at least one fact of each kind;
+#   asks    what to ask the designer when the facts and the brief do not settle it;
+#   confirm how to confirm the suspicion on the bench.
+# method is always "llm_assisted": code extracts the facts, the model judges them against `check`.
+#
+# Source policy: a rule taken from a book is inspired by it. Its `where` says which subject of the book
+# inspired it, without page references. Our own words only; no book text. The myths listed in the header of kb/rules.toml are never
+# recommended here either: in particular no rule asks for a fixed capacitor value per pin.
+
+# Category weights (own choice, level D, editable).
+[category_weights]
+SCH = 12
+
+# ============================================================ SCH schematic stage
+[[rule]]
+id = "SCH-001"
+name = "Isolated grounds of a converter are bridged by a capacitor, or a stated alternative"
+category = "SCH"
+severity = "major"
+level = "C"
+method = "llm_assisted"
+applies = "any"
+milestone = "C0"
+stage = "schematic"
+needs = ["sch.ground_pair"]
+sources = [{ id = "OTT2009", where = "inspired by the book: common-mode current across the isolation barrier of a switching supply, and its alternatives" }]
+physics = "The switch drives a large dV/dt onto the primary winding; it pushes common-mode current through the transformer's interwinding capacitance into the secondary ground, and that current comes back to the primary through whatever path exists outside the converter (earth, chassis, cable capacitance), a large loop that radiates and shows up as conducted emission. A capacitor between the two grounds gives it a small loop inside the converter instead. It only works if little inductance sits in series with it: short and wide connections, and a small area enclosed by the loop the current takes through it. Ott names two alternatives: a transformer with a Faraday shield, or a common-mode choke in the output leads."
+check = "For each sch.ground_pair whose two grounds are the primary and secondary of a converter (a magnetic or optocoupler among the bridges): pass if a bridge of kind capacitor joins them, directly or through links (via), and that capacitor is not DNP. Link positions are unknown: a capacitor reached only through links passes only when the designer or the brief says those links are closed; otherwise the outcome is cannot_tell, naming the links. Bridges of kind magnetic or optocoupler are the coupling path, not the return. A capacitor that is DNP is a footprint: report it as an open choice, not as a pass. If there is no capacitor, look for the alternatives: an inductor-kind series element (common-mode choke) on every output conductor in sch.offboard, or a shielded transformer stated in the brief. Pairs joined by a plain link (kind link, empty via) are not isolated: the rule does not apply to them."
+threshold = "Presence of the bridge. The value is the designer's: Ott quotes 1000 to 4700 pF safety-rated Y types for mains supplies, limited by leakage and isolation requirements, not by this rule."
+fix = "Add a capacitor between primary and secondary ground, rated for the isolation voltage (a safety-approved Y type when mains is involved), wired with short and wide connections that keep the common-mode loop small, so that its series inductance stays low; or state the alternative used (shielded transformer, output common-mode choke)."
+exceptions = "Low-leakage products, where the Y capacitors of the input filter are not allowed or are held to small values: for these Ott points to frequency dithering and/or a bridge capacitor as useful ways to lower the common-mode emission, so a small bridge capacitor may still be the answer. If the limit also forbids any capacitance across the barrier, what remains is the stated alternatives (shielded transformer, output common-mode choke) or dithering. Converters whose input and output are tied together on purpose (no isolation)."
+false_positives = "Bridge capacitor or Faraday shield inside a converter module or the transformer, not visible in the netlist; a ground pair that is not a primary/secondary pair."
+confidence = "medium"
+asks = "Is there a capacitor across the barrier that the schematic does not show (inside a module), or a transformer with a shield winding? What leakage or isolation-test limit bounds the capacitance across the barrier? Are the input and the output each tied to chassis or earth in the system?"
+confirm = "With the converter running at full load, clamp a current probe around the input cable (both conductors together) and then the output cable, and compare the common-mode current at the switching harmonics with and without the bridge capacitor fitted."
+
+[[rule]]
+id = "SCH-002"
+name = "Each secondary rectifier has an R-C snubber, or a footprint for one"
+category = "SCH"
+severity = "minor"
+level = "C"
+method = "llm_assisted"
+applies = "any"
+milestone = "C0"
+stage = "schematic"
+needs = ["sch.rectifier"]
+sources = [{ id = "OTT2009", where = "inspired by the book: snubbers on the rectifiers of a switching supply" }, { id = "OWN", where = "an unfitted footprint is enough at the schematic stage" }]
+physics = "At turn-off the rectifier's stored charge (reverse recovery, and the junction capacitance) gives a sharp spike that rings with the loop's stray inductance; the ringing is high-frequency differential-mode noise that leaves on the output and couples back through the transformer. Secondary rectifiers are the main offenders because they carry more current than the primary ones. A series R-C across the diode gives the charge a damped path. Its loop must stay small, and it costs some dissipation."
+check = "For each sch.rectifier: pass if snubber lists at least one R-C pair whose parts are fitted. Link positions are unknown: a pair with a non-empty via (reached only through links) passes only when the designer or the brief says those links are closed; otherwise the outcome is cannot_tell, naming the links. If the pair is DNP, pass with a note (the footprint is there, the choice is open). If snubber is empty, look for the alternatives Ott accepts: one R-C across the secondary winding serving all rectifiers (more usual at low power), or a ferrite bead in series with the diode, best combined with a snubber. Otherwise report it."
+threshold = "Presence. Ott's typical values (about 470 pF and 10 ohm) are an example, not a limit: the values come from the measured ringing."
+fix = "Add a series R-C across each secondary rectifier, or one across the secondary winding, placed tight to the diode. If its need is uncertain, place the footprint and leave it unfitted until the bench shows the ringing."
+exceptions = "One snubber across the winding that serves every rectifier; a series ferrite bead chosen instead; synchronous rectifiers whose datasheet gives its own damping network."
+false_positives = "Snubber inside a module; a snubber across the winding that the fact does not attach to this diode."
+confidence = "medium"
+asks = "Was the rectifier ringing simulated or measured? Is one snubber across the secondary meant to serve all rectifiers? Is a ferrite bead in series with the diode planned instead?"
+confirm = "Probe the voltage across the rectifier with a short ground spring at full load; read the overshoot and ring frequency at turn-off, then fit the snubber and compare."
+
+[[rule]]
+id = "SCH-003"
+name = "Every IC supply pin has a decoupling capacitor on its own net"
+category = "SCH"
+severity = "major"
+level = "C"
+method = "llm_assisted"
+applies = "any"
+milestone = "C0"
+stage = "schematic"
+needs = ["sch.supply_pin"]
+sources = [{ id = "OTT2009", where = "inspired by the book: power distribution and decoupling of digital circuits" }]
+physics = "When an IC switches, its transient supply current flows through the inductance of the supply and ground paths: that makes noise between its supply and ground pins and a large loop that radiates. A capacitor next to the IC supplies the transient through a small loop and gives the noise the IC pushes into the rails a low-impedance path. It acts as an L-C network: below its resonance the capacitance matters, above it the series inductance of the connection does, whatever the value."
+check = "For each sch.supply_pin: pass if count is at least one, with a capacitor in caps whose `to` is the ground the IC returns to (the ground on its own side of any isolation barrier) and an empty via. Link positions are unknown: a capacitor reached only through links (counted in count_via_links) passes only when the designer or the brief says those links are closed; otherwise the outcome is cannot_tell, naming the links. A capacitor reached only across the barrier (for example through a Y capacitor link) is not decoupling. A capacitor that is DNP does not count. Do not judge the value or the number of capacitors here: that is the datasheet's and the layout stage's business (loop and placement)."
+threshold = "At least one capacitor from the pin's net to the IC's ground. No fixed value or count per pin: the value only sets the low-frequency end."
+fix = "Add a ceramic capacitor from the pin's net to the IC's ground, sized from the datasheet or from the IC's transient current and allowed dip; place it so the loop to the pins is smallest."
+exceptions = "Pins the datasheet allows to share one capacitor; pins typed as power input that are not supplies (sense, enable or reference inputs); boards decoupled globally on planes, where the capacitors on the net serve every IC."
+false_positives = "Symbol pin typed as power input on a non-supply pin; capacitor inside a module."
+confidence = "medium"
+asks = "Does the datasheet let these pins share one capacitor? Is this pin really a supply, not a sense or reference input? Which ground does the IC return to?"
+confirm = "Measure the noise between the IC's supply and ground pins at the pins, with a short ground spring, at operating load."
+
+[[rule]]
+id = "SCH-004"
+name = "A power switch gate has series resistance and a defined off state"
+category = "SCH"
+severity = "minor"
+level = "D"
+method = "llm_assisted"
+applies = "any"
+milestone = "C0"
+stage = "schematic"
+needs = ["sch.switch"]
+sources = [{ id = "OWN", where = "gate series resistor as the edge-rate and damping control; gate-source pull-down for the off state" }, { id = "OTT2009", where = "inspired by the book: slowing the switch edges in a switching supply, and what that does not change" }]
+physics = "Series resistance in the gate drive sets how fast the switch turns on and off and damps the ringing of the gate loop; a slower edge lowers the harmonics above 1/(pi tr) but raises switching loss and leaves the low-frequency emission unchanged. A resistor from gate to source keeps the switch off while the driver is unpowered, in reset or high-impedance, so drain dV/dt coupled through the gate-drain capacitance cannot turn it on."
+check = "For each sch.switch: gate_series lists a resistor (or a ferrite) between the driver and the gate, and gate_pulldown lists a resistor from gate to source. Report each missing part separately. A DNP part does not count, a 0 ohm footprint counts as a series place. Link positions are unknown: a gate_series entry with a non-empty via (reached only through links) counts only when the designer or the brief says those links are closed; otherwise the outcome is cannot_tell, naming the links. gate_pulldown entries do not list links: if the schematic shows a link between the gate and the resistor, treat it the same way."
+threshold = "Presence only. The values belong to the driver and switch datasheets."
+fix = "Add a gate resistor next to the gate (a 0 ohm footprint at least) and a gate-source resistor that the driver can hold without significant loading."
+exceptions = "Switches inside a power-stage IC or module; drivers whose datasheet guarantees an active low output below UVLO and that sit next to the gate (still ask); gate networks fixed by the switch datasheet (for example some GaN parts)."
+false_positives = "Gate resistance inside the driver or the switch package; pull-down inside the driver."
+confidence = "low"
+asks = "Does the driver hold the gate low while its own supply is below UVLO or in reset? Is there gate resistance inside the driver or the switch package?"
+confirm = "Probe gate-source voltage at the switch with a short ground spring during power-up and at full load; look for ringing on the gate and for spurious turn-on pulses at the drain edges."
+
+[[rule]]
+id = "SCH-005"
+name = "Every off-board conductor is filtered or protected at the connector, or the reason is stated"
+category = "SCH"
+severity = "major"
+level = "C"
+method = "llm_assisted"
+applies = "any"
+milestone = "C0"
+stage = "schematic"
+needs = ["sch.offboard"]
+sources = [{ id = "OTT2009", where = "inspired by the book: common-mode current on cables, and filtering and protecting the conductors that leave the board" }]
+physics = "A cable that leaves the board radiates as an antenna, driven by noise voltage on the board's ground. It takes very little: a ground noise of the order of millivolts pushes a common-mode current of the order of microamps, and that already fails a radiated limit. Cables are also where RF and fast transients enter. A series impedance (choke, ferrite, resistor) or a shunt capacitor to a clean ground at the point of entry keeps the noise off the cable; a transient suppressor there diverts what comes in, and it needs some series impedance in the path to work against."
+check = "For each sch.offboard conductor: pass if, on the path from the connector pin, there is a series element that carries the conductor's current (inductor, ferrite, common-mode choke, or a resistor on a signal), a shunt capacitor in shunt_caps, or a part in protection. Judge each listed part: a series entry only counts if the conductor's current flows through it (a feedback divider or a rectifier on the same net is not a filter; a fuse limits current but filters nothing). `series` is not the whole path: it lists only the first parts met from the pin, in ref order. If the path ends there at a fuse, a series diode, a link or a connector (any of them in series), the rest of the path is unknown and the filter may sit beyond it: the outcome is cannot_tell, or a question naming that part, never a finding. The same holds when the outcome turns on whether a link is open or closed: name the link. Bulk electrolytics alone are weak above a few megahertz: say so. For ground conductors (ground = true) note how they reach chassis or the other grounds. Placement next to the connector is a layout question for a later stage. Record a finding only when nothing qualifies and no fuse, series diode, link or connector in series leaves the rest of the path unknown; then ask why in the finding."
+threshold = "Presence, per conductor. Where there is none, the review asks for the reason: Ott advises listing every cable, power cables included, with the technique that keeps common-mode current off it."
+fix = "At each connector add a series element (ferrite or common-mode choke on power, resistor or ferrite on slow signals) and/or a shunt capacitor, returned to the enclosure or chassis where there is one, else to an image plane or the circuit ground; add a TVS where transients are expected, with a short return. Keep the filter next to the connector."
+exceptions = "Conductors that stay inside a shielded enclosure and never cross it; shielded cables terminated all round to the enclosure; programming or test headers not connected in service; high-speed lines that only tolerate a few pF (protection chosen for them)."
+false_positives = "Filter or protection fitted on the board at the other end of the cable; connector of an internal board-to-board link; facts list a series part that is not in the current path."
+confidence = "medium"
+asks = "Where does each cable go, how long is it, and is it shielded? Is there a chassis or enclosure for filter capacitors to return to? Are filter or protection parts on the board at the other end? Which transient and immunity tests apply?"
+confirm = "With the board running, clamp a current probe around each cable (all its conductors together) and read the common-mode current against frequency; compare cables and judge against the product's radiated limit."

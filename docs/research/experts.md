@@ -27,10 +27,11 @@ Prepared 2026-12-06. Every entry below names a source that was confirmed to exis
 | Type | Work | Details |
 |---|---|---|
 | [BOOK] | *Electromagnetic Compatibility Engineering* | Wiley, 2009, ISBN 978-0-470-18930-6. Revised and expanded successor to *Noise Reduction Techniques in Electronic Systems*. |
-| | TOC items verified (Wiley TOC page and catalogue snippets) | Ch. 11 "Digital Circuit Power Distribution" (p. 425): 11.3 Decoupling Capacitors (p. 431), 11.4 Effective Decoupling Strategies (p. 436), 11.7 Decoupling Capacitor Placement and Mounting (p. 457). |
-| | | Ch. 16 "PCB Layout and Stackup": General PCB Layout Considerations (p. 622), 16.4 PCB Layer Stackup (p. 635). |
-| | | Ch. 17 "Mixed-Signal PCB Layout" (p. 660): 17.1 Split Ground Planes, 17.2 Microstrip Ground Plane Current Distribution, 17.3 Analog and Digital Ground Pins, 17.4 When Should Split Ground Planes Be Used? |
+| | TOC items verified (Wiley TOC page and catalogue snippets) | Ch. 11 "Digital Circuit Power Distribution": Decoupling Capacitors, Effective Decoupling Strategies, Decoupling Capacitor Placement and Mounting. |
+| | | Ch. 16 "PCB Layout and Stackup": General PCB Layout Considerations, PCB Layer Stackup. |
+| | | Ch. 17 "Mixed-Signal PCB Layout": 17.1 Split Ground Planes, 17.2 Microstrip Ground Plane Current Distribution, 17.3 Analog and Digital Ground Pins, 17.4 When Should Split Ground Planes Be Used? |
 | | | Appendix B: "The Ten Best Ways to Maximize the Emission from Your Product". This is an ironic checklist; its content was not read. |
+| | Read in part (2026-12-09, owner's copy) | Power distribution and decoupling, common mode on cables, switching supplies, and RF and transient immunity. The schematic rules SCH-001 to SCH-005 of `kb/expert_rules.toml` are inspired by them, without page references. |
 | [PRAC] | Ott's mixed-signal grounding / partitioning article (Henry Ott Consultants, about 2000–2003) | Only found through secondary copies (Scribd, an Autodesk summary). The exact title and venue were **not verified**. |
 
 ### Principles
@@ -40,10 +41,10 @@ Prepared 2026-12-06. Every entry below names a source that was confirmed to exis
 | O1 | Use one continuous ground plane. Partition the board into analog and digital areas instead of splitting the plane. | A split forces return current around the gap. This enlarges the loop, which increases radiation and coupling. | Ch. 17, 17.1–17.4; Ott mixed-signal article (secondary) | medium | Flag any GND zone that is split or has more than one island on a plane layer. |
 | O2 | If a split exists, route signals only over the bridge. Never route them across the gap. | Same as O1. | Ch. 17 (17.1); article (secondary) | medium | Find tracks whose reference plane has a void or gap directly under them. |
 | O3 | Connect a mixed-signal IC's AGND and DGND pins to the same (analog-side) ground, at the IC. | The digital return current stays local to the IC package. | 17.3 "Analog and Digital Ground Pins" | medium (heading only) | For each IC, all its GND-class pins should reach the same plane net with short connections. |
-| O4 | Place and mount decoupling capacitors to minimise loop inductance. | Above the capacitor's self-resonance, its mounting inductance dominates its impedance. | 11.7 | medium (heading only) | Measure the distance between capacitor pad and IC pin, and between capacitor pad and its via. |
+| O4 | Place and mount decoupling capacitors to minimise loop inductance. | Above the capacitor's self-resonance, its mounting inductance dominates its impedance. | Ch. 11, decoupling capacitor placement (read 2026-12-09) | high | Measure the distance between capacitor pad and IC pin, and between capacitor pad and its via. |
 | O5 | Choose the stackup so that every signal layer is next to a plane, and so that power and ground planes are close together. | Close coupling contains the fields and gives low-inductance power delivery. | 16.4 | medium (heading only) | Check stackup: each copper signal layer has an adjacent plane layer; check the dielectric thicknesses. |
 
-> Ott's body text was not read. Keep all Ott rules at **medium** until someone reads chapters 11, 16 and 17.
+> Of Ott's body text only the parts listed above were read (2026-12-09); O4 is checked against the decoupling chapter. Chapters 16 and 17 were not read: keep O1, O2, O3 and O5 at **medium** until someone reads them.
 
 ---
 
@@ -302,7 +303,8 @@ All on YouTube @PhilsLab.
 
 ## 11. What could not be verified
 
-- The body text of Ott, Archambeault, Johnson (both books) and Sandler's book. Their rules are at medium or low confidence, based on TOC or reviews only.
+- Ott's body text, except the parts read on 2026-12-09 that inspired the schematic rules SCH-001 to SCH-005 (decoupling, common mode on cables, switching supplies, immunity). Chapters 16 and 17 are unread.
+- The body text of Archambeault, Johnson (both books) and Sandler's book. Their rules, and Ott's O1-O3 and O5, are at medium or low confidence, based on TOC or reviews only.
 - Ott's mixed-signal article: exact title and venue.
 - Archambeault's own wording on the 20-H rule, and the split-power-plane study that Hartley cites.
 - Sandler's stance on ferrite beads (secondary only), and his "thick copper" interview (no captions).
